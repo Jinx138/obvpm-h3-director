@@ -46,9 +46,20 @@ Existing node identifiers and legacy request-builder interfaces are retained. Th
 
 ### LLM backend and dependencies
 
-The Director uses external LLM nodes for its two inference passes. The supplied workspaces use [ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) and its supported llama.cpp runtime. Follow that project's installation instructions in your ComfyUI Python environment. Supply your own compatible GGUF models and matching vision projector (`mmproj`) for the Analyst. The Composer can use a text-only model. Model weights are not included.
+The Director uses external LLM nodes for its two inference passes. The llama.cpp workspaces use [ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) and its supported llama.cpp runtime. Follow that project's installation instructions in your ComfyUI Python environment. Supply your own compatible GGUF models and matching vision projector (`mmproj`) for the Analyst. The Composer can use a text-only model. Model weights are not included.
 
 The OBVPM workspace also requires the relevant [OBVPM](https://github.com/chanon/comfyui-obvpm), [OBVPM Timeline](https://github.com/chanon/comfyui-obvpm-timeline) and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) integrations. The Vanilla workspace does not require the Get/Set nodes or the full OBVPM timeline workflow.
+
+#### OpenAI-compatible servers
+
+
+To keep the LLM out of ComfyUI's process (no load/unload between passes), open **[`examples/H3-Director-Portable-OBVPM-OpenAI.json`](examples/H3-Director-Portable-OBVPM-OpenAI.json)** instead. Both passes use **H3 Director OpenAI-Compatible Generate (obvpm)**, which calls `POST <base_url>/chat/completions` on any compatible server: LM Studio, llama.cpp `llama-server`, vLLM, Ollama, oMLX, OpenRouter or OpenAI. No extra node pack or Python dependency is needed.
+
+- **base_url:** include `/v1`, e.g. `http://<host>:1234/v1` (LM Studio; enable *Serve on Local Network* for a different machine), `http://<host>:11434/v1` (Ollama), `https://openrouter.ai/api/v1`.
+- **model:** the exact id from `GET <base_url>/models`. Pass #1 needs a vision-capable model; reference pictures are sent as base64 JPEG `image_url` parts in prepared reference order.
+- **api_key_env:** the *name* of an environment variable that holds the key (e.g. `OPENROUTER_API_KEY`), set before ComfyUI starts. Leave empty for local servers. The key is never written into the workflow or image metadata.
+- **extra_body:** JSON merged into the request for server-specific options (`top_p`, `{"reasoning": {"enabled": false}}` on OpenRouter, `{"chat_template_kwargs": {"enable_thinking": false}}` on vLLM / llama-server). Reasoning returned as `reasoning_content`, `reasoning` or `<think>` tags goes to the `thinking` output, not the response.
+- **VRAM Handoff** is disabled in this example; enable it only when the LLM server shares a GPU with ComfyUI. Context length is configured on the server.
 
 ## Portable workspaces
 
@@ -57,7 +68,7 @@ The OBVPM workspace also requires the relevant [OBVPM](https://github.com/chanon
 | [Vanilla H3](examples/H3-Director-Portable-Vanilla.json) | Manual pictures, optional direct visual RefMods, manual duration and compact Request Builder. |
 | [OBVPM](examples/H3-Director-Portable-OBVPM.json) | Native timeline, reference image and RefMod bundles, with automatic timeline duration. |
 
-Download the corresponding JSON and open or copy it into your ComfyUI workflow. Both workspaces ship with empty model paths, open materialization gates and Auto-Approve off. The included Quick Start notes explain how to connect the nodes. In the OBVPM workflow, keep the Recipe Prompt alone in its own `[restore]` group and retain the other intended restore group names.
+Download the corresponding JSON and open or copy it into your ComfyUI workflow. The workspaces ship with empty model paths, open materialization gates and Auto-Approve off. The included Quick Start notes explain how to connect the nodes. In the OBVPM workflow, keep the Recipe Prompt alone in its own `[restore]` group and retain the other intended restore group names.
 
 ## Quick start
 

@@ -7,9 +7,9 @@ from release_rc1.nodes import H3DirectorContextRequestBuilderVanilla, H3Director
 from release_rc1.context_prepare import build_context
 class Release(unittest.TestCase):
  def test_node_registration(self):
-  self.assertEqual(len(pkg.NODE_CLASS_MAPPINGS),17)
+  self.assertEqual(len(pkg.NODE_CLASS_MAPPINGS),18)
   self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS),set(pkg.NODE_DISPLAY_NAME_MAPPINGS))
-  for key in ('H3DirectorContextPrepare','H3DirectorContextPrepareBundle','H3DirectorContextRequestBuilderVanilla','H3DirectorContextRequestBuilder','H3DirectorRefModContext','H3DirectorCharacterContext'):
+  for key in ('H3DirectorOpenAIGenerate','H3DirectorContextPrepare','H3DirectorContextPrepareBundle','H3DirectorContextRequestBuilderVanilla','H3DirectorContextRequestBuilder','H3DirectorRefModContext','H3DirectorCharacterContext'):
    self.assertIn(key,pkg.NODE_CLASS_MAPPINGS)
  def test_compact_equivalence(self):
   cls=H3DirectorContextRequestBuilderVanilla; spec=cls.INPUT_TYPES()

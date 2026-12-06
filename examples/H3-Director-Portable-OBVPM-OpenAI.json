@@ -1,0 +1,2006 @@
+{
+  "id": "b3450701-e22b-486a-a313-5943ea3988d0",
+  "revision": 0,
+  "last_node_id": 1732,
+  "last_link_id": 3292,
+  "nodes": [
+    {
+      "id": 1722,
+      "type": "MarkdownNote",
+      "pos": [
+        -1440,
+        7010
+      ],
+      "size": [
+        410,
+        1110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "H3 Director · Quick Start",
+      "properties": {},
+      "widgets_values": [
+        "# H3 Director\n### QUICK START · OBVPM BUNDLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input. Configure both OpenAI-compatible Generate nodes inside Core (see its Quick setup note).\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** OBVPM 0.6.0/0.6.1 may require the separate Partial Execution Hotfix; see the release documentation. Reapply it after replacing affected OBVPM files, then restart and hard-refresh your browser.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      ],
+      "widgets_values_named": {
+        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input. Set up both LLM sessions inside Core (see its Quick setup note).\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** OBVPM 0.6.0/0.6.1 may require the separate Partial Execution Hotfix; see the release documentation. Reapply it after replacing affected OBVPM files, then restart and hard-refresh your browser.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      },
+      "color": "#283944",
+      "bgcolor": "#19282f"
+    },
+    {
+      "id": 1723,
+      "type": "H3DirectorFlavour",
+      "pos": [
+        -960,
+        7210
+      ],
+      "size": [
+        480,
+        270
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "genre",
+          "name": "genre",
+          "type": "COMBO",
+          "widget": {
+            "name": "genre"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "directing_style",
+          "name": "directing_style",
+          "type": "COMBO",
+          "widget": {
+            "name": "directing_style"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "performance",
+          "name": "performance",
+          "type": "COMBO",
+          "widget": {
+            "name": "performance"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intimacy_tone",
+          "name": "intimacy_tone",
+          "type": "COMBO",
+          "widget": {
+            "name": "intimacy_tone"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "flavour_notes",
+          "name": "flavour_notes",
+          "type": "STRING",
+          "widget": {
+            "name": "flavour_notes"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "links": [
+            3282
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorFlavour"
+      },
+      "widgets_values": [
+        "auto",
+        "general",
+        "adaptive",
+        "adaptive",
+        ""
+      ],
+      "widgets_values_named": {
+        "genre": "auto",
+        "directing_style": "general",
+        "performance": "adaptive",
+        "intimacy_tone": "adaptive",
+        "flavour_notes": ""
+      }
+    },
+    {
+      "id": 1724,
+      "type": "GetNode",
+      "pos": [
+        -960,
+        7080
+      ],
+      "size": [
+        210,
+        40
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3284
+          ]
+        }
+      ],
+      "title": "Get_h3_timeline_outputs",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "h3_timeline_outputs"
+      ],
+      "widgets_values_named": {
+        "Constant": "h3_timeline_outputs"
+      }
+    },
+    {
+      "id": 1725,
+      "type": "GetNode",
+      "pos": [
+        -960,
+        7160
+      ],
+      "size": [
+        210,
+        40
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3281
+          ]
+        }
+      ],
+      "title": "Get_mods",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "mods"
+      ],
+      "widgets_values_named": {
+        "Constant": "mods"
+      }
+    },
+    {
+      "id": 1726,
+      "type": "GetNode",
+      "pos": [
+        -960,
+        7120
+      ],
+      "size": [
+        210,
+        40
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3280
+          ]
+        }
+      ],
+      "title": "Get_h3_ref_images",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "h3_ref_images"
+      ],
+      "widgets_values_named": {
+        "Constant": "h3_ref_images"
+      }
+    },
+    {
+      "id": 1727,
+      "type": "H3DirectorContextPrepareBundle",
+      "pos": [
+        -960,
+        7540
+      ],
+      "size": [
+        470,
+        224
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "h3_ref_images",
+          "name": "ref_images_bundle",
+          "type": "OBVPM_BUNDLE",
+          "link": 3280,
+          "label": "h3_ref_images"
+        },
+        {
+          "localized_name": "mods",
+          "name": "mods",
+          "shape": 7,
+          "type": "H3_REF_MODS",
+          "link": 3281
+        },
+        {
+          "localized_name": "prompt_hint",
+          "name": "prompt_hint",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "use_refmods",
+          "name": "use_refmods",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "use_refmods"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "editor_state",
+          "name": "editor_state",
+          "type": "STRING",
+          "widget": {
+            "name": "editor_state"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "links": [
+            3283
+          ]
+        },
+        {
+          "localized_name": "status",
+          "name": "status",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorContextPrepareBundle",
+        "cnr_id": "h3-obvpm-director"
+      },
+      "widgets_values": [
+        true,
+        "{\"_picture_schema\":2}",
+        "EDITED · Execute node to refresh",
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "use_refmods": true,
+        "editor_state": "{\"_picture_schema\":2}",
+        "Context Status": "EDITED · Execute node to refresh",
+        "Edit Pictures": null,
+        "Edit RefMods": null,
+        "View Reference Map": null
+      }
+    },
+    {
+      "id": 1728,
+      "type": "H3DirectorContextRequestBuilderBundle",
+      "pos": [
+        -430,
+        7080
+      ],
+      "size": [
+        460,
+        340
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "link": 3282
+        },
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "link": 3283
+        },
+        {
+          "localized_name": "h3_timeline_outputs",
+          "name": "timeline_bundle",
+          "type": "OBVPM_BUNDLE",
+          "link": 3284,
+          "label": "h3_timeline_outputs"
+        },
+        {
+          "localized_name": "audio_in",
+          "name": "audio_in",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "video_in",
+          "name": "video_in",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "widget": {
+            "name": "direction"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "system",
+          "name": "system",
+          "type": "STRING",
+          "links": [
+            3285
+          ]
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": [
+            3286
+          ]
+        },
+        {
+          "localized_name": "llm_images",
+          "name": "llm_images",
+          "shape": 6,
+          "type": "IMAGE",
+          "links": [
+            3287
+          ]
+        },
+        {
+          "localized_name": "director_context",
+          "name": "director_context",
+          "type": "STRING",
+          "links": [
+            3288
+          ]
+        },
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "continuity_info",
+          "name": "continuity_info",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
+      },
+      "widgets_values": [
+        "",
+        "Duration: execute node",
+        "History: draft · 0 saved",
+        "○ Reference roles: awaiting analysis"
+      ],
+      "widgets_values_named": {
+        "direction": "",
+        "director_effective_duration": "Duration: execute node",
+        "director_history_status": "History: draft · 0 saved",
+        "director_reference_status": "○ Reference roles: awaiting analysis"
+      }
+    },
+    {
+      "id": 1729,
+      "type": "SetNode",
+      "pos": [
+        -340,
+        7660
+      ],
+      "size": [
+        210,
+        60
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": []
+        }
+      ],
+      "title": "Set_mods",
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": ""
+      },
+      "widgets_values": [
+        "mods"
+      ],
+      "widgets_values_named": {
+        "Constant": "mods"
+      }
+    },
+    {
+      "id": 1730,
+      "type": "6f13b2bb-2259-43ae-81ed-7236d72cf872",
+      "pos": [
+        100,
+        7080
+      ],
+      "size": [
+        400,
+        440
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "system",
+          "type": "STRING",
+          "link": 3285
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 3286
+        },
+        {
+          "name": "llm_images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 3287
+        },
+        {
+          "name": "director_context",
+          "type": "STRING",
+          "link": 3288
+        }
+      ],
+      "outputs": [
+        {
+          "name": "current_direction",
+          "type": "STRING",
+          "links": [
+            3289
+          ]
+        },
+        {
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": [
+            3290
+          ]
+        },
+        {
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": [
+            3291
+          ]
+        },
+        {
+          "name": "validation",
+          "type": "STRING",
+          "links": [
+            3292
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "obvpm_director_core": true,
+        "previewExposures": []
+      },
+      "widgets_values_named": {
+        "analysis_seed": 42,
+        "editor_seed": 42,
+        "materialized": false,
+        "View Pass #1 Direction": null,
+        "View Status": null,
+        "Reset Director Context": null
+      }
+    },
+    {
+      "id": 1731,
+      "type": "H3DirectorShotState",
+      "pos": [
+        530,
+        7050
+      ],
+      "size": [
+        470,
+        820
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "link": 3289
+        },
+        {
+          "localized_name": "current_h3_prompt",
+          "name": "current_h3_prompt",
+          "type": "STRING",
+          "link": 3290
+        },
+        {
+          "localized_name": "current_analysis",
+          "name": "current_analysis",
+          "type": "STRING",
+          "link": 3291
+        },
+        {
+          "localized_name": "current_gen2_thinking",
+          "name": "current_gen2_thinking",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_gen2_raw_json",
+          "name": "current_gen2_raw_json",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_validation",
+          "name": "current_validation",
+          "shape": 7,
+          "type": "STRING",
+          "link": 3292
+        },
+        {
+          "localized_name": "materialized",
+          "name": "materialized",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "materialized"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_direction",
+          "name": "shot_direction",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_direction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_h3_prompt",
+          "name": "shot_h3_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_h3_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_analysis",
+          "name": "shot_analysis",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_analysis"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_thinking",
+          "name": "shot_gen2_thinking",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_thinking"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_raw_json",
+          "name": "shot_gen2_raw_json",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_raw_json"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_validation",
+          "name": "shot_validation",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_validation"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "h3_prompt",
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "analysis_json",
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_thinking",
+          "name": "gen2_thinking",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_raw_json",
+          "name": "gen2_raw_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "validation",
+          "name": "validation",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorShotState",
+        "director_state_schema": "obvpm.director.shot_state",
+        "director_state_schema_version": 1,
+        "director_auto_approve_v1": false
+      },
+      "widgets_values": [
+        false,
+        null,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "materialized": false,
+        "▶ DIRECT": null,
+        "shot_direction": "",
+        "shot_h3_prompt": "",
+        "shot_analysis": "",
+        "shot_gen2_thinking": "",
+        "shot_gen2_raw_json": "",
+        "shot_validation": "",
+        "View Saved Reference Map": null,
+        "Reset Director Context (clear saved state)": null,
+        "Apply approved prompt to Recipe": null,
+        "View saved Gen #2 Thinking": null,
+        "View saved Gen #2 Raw JSON": null,
+        "View / Copy Director Debug Report": null
+      }
+    },
+    {
+      "id": 1732,
+      "type": "H3DirectorRecipePrompt",
+      "pos": [
+        1060,
+        7060
+      ],
+      "size": [
+        480,
+        760
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "prompt_text",
+          "name": "prompt_text",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorRecipePrompt"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "prompt_text": ""
+      }
+    }
+  ],
+  "links": [
+    [
+      3280,
+      1726,
+      0,
+      1727,
+      0,
+      "OBVPM_BUNDLE"
+    ],
+    [
+      3281,
+      1725,
+      0,
+      1727,
+      1,
+      "H3_REF_MODS"
+    ],
+    [
+      3282,
+      1723,
+      0,
+      1728,
+      0,
+      "DIRECTOR_FLAVOUR"
+    ],
+    [
+      3283,
+      1727,
+      0,
+      1728,
+      1,
+      "H3_DIRECTOR_REFERENCE_CONTEXT"
+    ],
+    [
+      3284,
+      1724,
+      0,
+      1728,
+      2,
+      "OBVPM_BUNDLE"
+    ],
+    [
+      3285,
+      1728,
+      0,
+      1730,
+      0,
+      "STRING"
+    ],
+    [
+      3286,
+      1728,
+      1,
+      1730,
+      1,
+      "STRING"
+    ],
+    [
+      3287,
+      1728,
+      2,
+      1730,
+      2,
+      "IMAGE"
+    ],
+    [
+      3288,
+      1728,
+      3,
+      1730,
+      3,
+      "STRING"
+    ],
+    [
+      3289,
+      1730,
+      0,
+      1731,
+      0,
+      "STRING"
+    ],
+    [
+      3290,
+      1730,
+      1,
+      1731,
+      1,
+      "STRING"
+    ],
+    [
+      3291,
+      1730,
+      2,
+      1731,
+      2,
+      "STRING"
+    ],
+    [
+      3292,
+      1730,
+      3,
+      1731,
+      5,
+      "STRING"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 46,
+      "title": "Director Engine",
+      "bounding": [
+        80,
+        6980,
+        930,
+        1010
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 47,
+      "title": "Director Inputs [restore]",
+      "bounding": [
+        -1000,
+        6980,
+        1060,
+        1160
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 48,
+      "title": "Director Prompt [restore]",
+      "bounding": [
+        1040,
+        6980,
+        520,
+        840
+      ],
+      "color": "#2f8459",
+      "flags": {}
+    }
+  ],
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "6f13b2bb-2259-43ae-81ed-7236d72cf872",
+        "version": 1,
+        "state": {
+          "lastGroupId": 48,
+          "lastNodeId": 1732,
+          "lastLinkId": 3292,
+          "lastRerouteId": 391
+        },
+        "revision": 0,
+        "config": {},
+        "name": "H3 Director Core (obvpm)",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -250,
+            30,
+            139.8000030517578,
+            128
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            2990,
+            30,
+            144.0250015258789,
+            128
+          ]
+        },
+        "inputs": [
+          {
+            "id": "967e6807-1ff1-5695-bdc6-2527f7e58f0e",
+            "name": "system",
+            "type": "STRING",
+            "linkIds": [
+              30
+            ],
+            "pos": [
+              -134.1999969482422,
+              54
+            ]
+          },
+          {
+            "id": "8251784f-1ba1-5756-a7f6-84a46db0a2b1",
+            "name": "prompt",
+            "type": "STRING",
+            "linkIds": [
+              31
+            ],
+            "pos": [
+              -134.1999969482422,
+              74
+            ]
+          },
+          {
+            "id": "8c924afc-7366-5859-bc57-44c2f3295336",
+            "name": "llm_images",
+            "type": "IMAGE",
+            "linkIds": [
+              35
+            ],
+            "pos": [
+              -134.1999969482422,
+              94
+            ]
+          },
+          {
+            "id": "b6c01d98-a3f7-5a62-81ff-25cfe5c6acc1",
+            "name": "director_context",
+            "type": "STRING",
+            "linkIds": [
+              29
+            ],
+            "pos": [
+              -134.1999969482422,
+              114
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "77c250eb-b1e6-55be-97ed-6caf6a9f1d1c",
+            "name": "current_direction",
+            "type": "STRING",
+            "linkIds": [
+              32
+            ],
+            "pos": [
+              3014,
+              54
+            ]
+          },
+          {
+            "id": "76edccdf-8c9c-5954-a6eb-96a5e222525a",
+            "name": "h3_prompt",
+            "type": "STRING",
+            "linkIds": [
+              33
+            ],
+            "pos": [
+              3014,
+              74
+            ]
+          },
+          {
+            "id": "a545fb7b-b5c8-5049-9dee-b349d1ce2587",
+            "name": "analysis_json",
+            "type": "STRING",
+            "linkIds": [
+              34
+            ],
+            "pos": [
+              3014,
+              94
+            ]
+          },
+          {
+            "id": "97262f19-7f39-5bfc-b773-4d019a0c42eb",
+            "name": "validation",
+            "type": "STRING",
+            "linkIds": [
+              38
+            ],
+            "pos": [
+              3014,
+              114
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 2,
+            "type": "H3DirectorOpenAIGenerate",
+            "pos": [
+              770,
+              0
+            ],
+            "size": [
+              360,
+              420
+            ],
+            "flags": {},
+            "order": 9,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "link": 3264
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "link": 5
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "type": "IMAGE",
+                "link": 35,
+                "shape": 7
+              },
+              {
+                "localized_name": "base_url",
+                "name": "base_url",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "base_url"
+                }
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "model"
+                }
+              },
+              {
+                "localized_name": "api_key_env",
+                "name": "api_key_env",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "api_key_env"
+                }
+              },
+              {
+                "localized_name": "max_tokens",
+                "name": "max_tokens",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "max_tokens"
+                }
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "link": null,
+                "widget": {
+                  "name": "temperature"
+                }
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "seed"
+                }
+              },
+              {
+                "localized_name": "timeout_seconds",
+                "name": "timeout_seconds",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "timeout_seconds"
+                }
+              },
+              {
+                "localized_name": "extra_body",
+                "name": "extra_body",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "extra_body"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  6
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "title": "[OpenAI] Generate #1 (vision)",
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorOpenAIGenerate"
+            },
+            "widgets_values": [
+              "http://localhost:1234/v1",
+              "",
+              "",
+              4096,
+              0.45,
+              42,
+              "fixed",
+              600,
+              "{\"top_p\": 0.9}"
+            ],
+            "widgets_values_named": {
+              "base_url": "http://localhost:1234/v1",
+              "model": "",
+              "api_key_env": "",
+              "max_tokens": 4096,
+              "temperature": 0.45,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "timeout_seconds": 600,
+              "extra_body": "{\"top_p\": 0.9}"
+            }
+          },
+          {
+            "id": 3,
+            "type": "H3DirectorAnalysisSnapshot",
+            "pos": [
+              1160,
+              0
+            ],
+            "size": [
+              370,
+              610
+            ],
+            "flags": {},
+            "order": 9,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 6
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 29
+              },
+              {
+                "localized_name": "materialized",
+                "name": "materialized",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "materialized"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_raw_analysis",
+                "name": "snapshot_raw_analysis",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_raw_analysis"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_director_context",
+                "name": "snapshot_director_context",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_director_context"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "links": [
+                  15
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  16
+                ]
+              },
+              {
+                "localized_name": "snapshot_status",
+                "name": "snapshot_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorAnalysisSnapshot"
+            },
+            "widgets_values": [
+              false,
+              "",
+              "",
+              null
+            ],
+            "widgets_values_named": {
+              "materialized": false,
+              "snapshot_raw_analysis": "",
+              "snapshot_director_context": "",
+              "Reset Director Context (clear saved state)": null
+            }
+          },
+          {
+            "id": 6,
+            "type": "H3DirectorOpenAIGenerate",
+            "pos": [
+              2190,
+              0
+            ],
+            "size": [
+              360,
+              420
+            ],
+            "flags": {},
+            "order": 12,
+            "mode": 0,
+            "showAdvanced": false,
+            "inputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "link": 10
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "link": 11
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "type": "IMAGE",
+                "link": null,
+                "shape": 7
+              },
+              {
+                "localized_name": "base_url",
+                "name": "base_url",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "base_url"
+                }
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "model"
+                }
+              },
+              {
+                "localized_name": "api_key_env",
+                "name": "api_key_env",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "api_key_env"
+                }
+              },
+              {
+                "localized_name": "max_tokens",
+                "name": "max_tokens",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "max_tokens"
+                }
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "link": null,
+                "widget": {
+                  "name": "temperature"
+                }
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "seed"
+                }
+              },
+              {
+                "localized_name": "timeout_seconds",
+                "name": "timeout_seconds",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "timeout_seconds"
+                }
+              },
+              {
+                "localized_name": "extra_body",
+                "name": "extra_body",
+                "type": "STRING",
+                "link": null,
+                "widget": {
+                  "name": "extra_body"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  3263
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "title": "[OpenAI] Generate #2 (composition)",
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorOpenAIGenerate"
+            },
+            "widgets_values": [
+              "http://localhost:1234/v1",
+              "",
+              "",
+              2048,
+              0.5,
+              42,
+              "fixed",
+              600,
+              "{\"top_p\": 0.95}"
+            ],
+            "widgets_values_named": {
+              "base_url": "http://localhost:1234/v1",
+              "model": "",
+              "api_key_env": "",
+              "max_tokens": 2048,
+              "temperature": 0.5,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "timeout_seconds": 600,
+              "extra_body": "{\"top_p\": 0.95}"
+            }
+          },
+          {
+            "id": 8,
+            "type": "H3DirectorResponseValidator",
+            "pos": [
+              2580,
+              0
+            ],
+            "size": [
+              310,
+              180
+            ],
+            "flags": {},
+            "order": 11,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_response",
+                "name": "raw_response",
+                "type": "STRING",
+                "link": 3263
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "link": 13
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 14
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "current_direction",
+                "name": "current_direction",
+                "type": "STRING",
+                "links": [
+                  32
+                ]
+              },
+              {
+                "localized_name": "h3_prompt",
+                "name": "h3_prompt",
+                "type": "STRING",
+                "links": [
+                  33
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  34
+                ]
+              },
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  28
+                ]
+              },
+              {
+                "localized_name": "continuity_info",
+                "name": "continuity_info",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_system",
+                "name": "repair_system",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_prompt",
+                "name": "repair_prompt",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorResponseValidator"
+            }
+          },
+          {
+            "id": 9,
+            "type": "H3DirectorAnalysisCompose",
+            "pos": [
+              1580,
+              0
+            ],
+            "size": [
+              320,
+              140
+            ],
+            "flags": {},
+            "order": 12,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 15
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 16
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  10
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  11
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  13
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  14
+                ]
+              },
+              {
+                "localized_name": "analysis_status",
+                "name": "analysis_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorAnalysisCompose"
+            },
+            "widgets_values": [
+              ""
+            ],
+            "widgets_values_named": {
+              "director_reference_status": ""
+            }
+          },
+          {
+            "id": 10,
+            "type": "H3DirectorVRAMHandoff",
+            "pos": [
+              400,
+              350
+            ],
+            "size": [
+              280,
+              130
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 13,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "link": 30
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "link": 31
+              },
+              {
+                "localized_name": "enabled",
+                "name": "enabled",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "enabled"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  3264
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  5
+                ]
+              },
+              {
+                "localized_name": "diagnostics",
+                "name": "diagnostics",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorVRAMHandoff"
+            },
+            "widgets_values": [
+              false
+            ],
+            "widgets_values_named": {
+              "enabled": false
+            }
+          },
+          {
+            "id": 16,
+            "type": "H3DirectorStatus",
+            "pos": [
+              2580,
+              300
+            ],
+            "size": [
+              350,
+              390
+            ],
+            "flags": {},
+            "order": 14,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "link": 28
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  38
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorStatus"
+            },
+            "widgets_values": [
+              "IDLE · DIRECT / analysis pending",
+              null,
+              null
+            ],
+            "widgets_values_named": {
+              "Status": "IDLE · DIRECT / analysis pending",
+              "View validation report": null,
+              "View Pass #1 Direction": null
+            }
+          },
+          {
+            "id": 18,
+            "type": "MarkdownNote",
+            "pos": [
+              390,
+              -600
+            ],
+            "size": [
+              780,
+              560
+            ],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [],
+            "title": "llama.cpp · Quick setup",
+            "properties": {},
+            "widgets_values": [
+              "## OpenAI-compatible backend · Quick setup\nBoth passes call any server that speaks `POST /v1/chat/completions`: LM Studio, llama.cpp `llama-server`, vLLM, Ollama, oMLX, OpenRouter, OpenAI.\n\n1. **base_url** on each Generate node, including `/v1`:\n   - LM Studio `http://<host>:1234/v1` (enable *Serve on Local Network* if it is on another machine)\n   - Ollama `http://<host>:11434/v1` · OpenRouter `https://openrouter.ai/api/v1`\n2. **model**: the exact id from `GET <base_url>/models`. **Gen #1 needs a vision model.** Gen #2 can be the same model or a text-only one.\n3. **api_key_env**: the *name* of an environment variable that holds the key (e.g. `OPENROUTER_API_KEY`), set in ComfyUI's environment before launch. Leave empty for local servers. Keys are never saved in the workflow.\n4. **Thinking off** gives the cleanest structured output. Use the model's non-thinking variant, or pass a server option in `extra_body`, e.g. `{\"reasoning\": {\"enabled\": false}}` (OpenRouter) or `{\"chat_template_kwargs\": {\"enable_thinking\": false}}` (vLLM / llama-server). Reasoning text, when returned, goes to the `thinking` output.\n5. **VRAM Handoff** is disabled here. Enable it only if the LLM server shares a GPU with ComfyUI.\n\nImages are sent as base64 JPEG (already scaled to ≤1 MP by the Request Builder). Context length is set on the server, not here."
+            ],
+            "widgets_values_named": {},
+            "color": "#283944",
+            "bgcolor": "#19282f"
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 6,
+            "origin_id": 2,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 29,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 3,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 3263,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": 8,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 13,
+            "origin_id": 9,
+            "origin_slot": 2,
+            "target_id": 8,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 14,
+            "origin_id": 9,
+            "origin_slot": 3,
+            "target_id": 8,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 15,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 9,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 16,
+            "origin_id": 3,
+            "origin_slot": 1,
+            "target_id": 9,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 30,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 10,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 31,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 10,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 32,
+            "origin_id": 8,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 33,
+            "origin_id": 8,
+            "origin_slot": 1,
+            "target_id": -20,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 34,
+            "origin_id": 8,
+            "origin_slot": 2,
+            "target_id": -20,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 35,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 2,
+            "target_slot": 2,
+            "type": "IMAGE"
+          },
+          {
+            "id": 3264,
+            "origin_id": 10,
+            "origin_slot": 0,
+            "target_id": 2,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 5,
+            "origin_id": 10,
+            "origin_slot": 1,
+            "target_id": 2,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 10,
+            "origin_id": 9,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 11,
+            "origin_id": 9,
+            "origin_slot": 1,
+            "target_id": 6,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 38,
+            "origin_id": 16,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 28,
+            "origin_id": 8,
+            "origin_slot": 3,
+            "target_id": 16,
+            "target_slot": 0,
+            "type": "STRING"
+          }
+        ],
+        "extra": {
+          "pixaromaGroups": []
+        }
+      }
+    ]
+  },
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7893537432056567,
+      "offset": [
+        1942.3439354416391,
+        -6826.957561864527
+      ]
+    }
+  },
+  "version": 0.4
+}

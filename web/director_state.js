@@ -1432,7 +1432,7 @@ function coreFingerprint(host,snapshot,editor) {
     }
     // Include immediate graph-visible inputs (not generated image pixels), plus
     // the model settings and reference links. Never hash captured diagnostics.
-    const relevant=[...sources,...graphNodes(host.subgraph).filter(n=>/LlamaCpp/.test(n.type ?? ""))];
+    const relevant=[...sources,...graphNodes(host.subgraph).filter(n=>/LlamaCpp|H3DirectorOpenAIGenerate/.test(n.type ?? ""))];
     return JSON.stringify(relevant.map(n=>[n.type,n.id,(n.inputs??[]).map(i=>[i.name,i.link]),(n.widgets??[]).filter(w=>!w.name?.includes("status") && w.options?.serialize!==false && w.type!=="button" && w.kind!=="button" && typeof w.value!=="object").map(w=>[w.name,w.value])]));
 }
 // AUTO-NORMALIZED is evidence of a correction, not proof of validity.
@@ -1469,6 +1469,7 @@ function coreStatus(host,snapshot,editor,compatible) {
 function coreCompatibility(host,nodes,snapshot,status,generators) {
     const wired=(n,keys)=>keys.every(key=>n?.inputs?.some(i=>i.name===key && i.link!=null));
     const generatorCompatible=n=>{
+        if(n.type==="H3DirectorOpenAIGenerate") return wired(n,["system","prompt"]) && !!String(widgetOf(n,"base_url")?.value??"").trim() && !!String(widgetOf(n,"model")?.value??"").trim();
         if(n.type==="OllamaImageList_LlamaCppProfiledGenerate") return wired(n,["system","prompt","model_profile","prefill_profile","hardware_profile"]);
         if(!wired(n,["system","prompt","session"])) return false;
         const link=getGraphLink(host.subgraph,n.inputs.find(i=>i.name==="session").link);
@@ -1483,7 +1484,7 @@ function coreDiagnostics(host) {
     const status=nodes.find(n=>n.type==="H3DirectorStatus" || n.comfyClass==="H3DirectorStatus");
     const editors=directorReachable(host,false).filter(isShotStateNode);
     const editor=editors.length===1?editors[0]:null;
-    const generators=nodes.filter(n=>["OllamaImageList_LlamaCppProfiledGenerate","LlamaCppMtmd_Generate"].includes(n.type));
+    const generators=nodes.filter(n=>["OllamaImageList_LlamaCppProfiledGenerate","LlamaCppMtmd_Generate","H3DirectorOpenAIGenerate"].includes(n.type));
     const compatible=coreCompatibility(host,nodes,snapshot,status,generators);
     return {snapshot,status,editors,editor,generators,compatible};
 }

@@ -1767,6 +1767,7 @@ print(f"[H3 Prompt Composer] prompt skill loaded: {SKILL_VERSION}")
 
 
 from .director_status import H3DirectorStatus
+from .openai_generate import H3DirectorOpenAIGenerate
 
 NODE_CLASS_MAPPINGS = {
     "H3DirectorStatus": H3DirectorStatus,
@@ -1782,6 +1783,7 @@ NODE_CLASS_MAPPINGS = {
     "H3DirectorResponseValidator": H3DirectorResponseValidator,
     "H3DirectorShotState": H3DirectorShotState,
     "H3DirectorRecipePrompt": H3DirectorRecipePrompt,
+    "H3DirectorOpenAIGenerate": H3DirectorOpenAIGenerate,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1798,4 +1800,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "H3DirectorResponseValidator": "H3 Director Response Validator (obvpm)",
     "H3DirectorShotState": "H3 Director Shot Editor (obvpm)",
     "H3DirectorRecipePrompt": "H3 Director Recipe Prompt (obvpm)",
+    "H3DirectorOpenAIGenerate": "H3 Director OpenAI-Compatible Generate (obvpm)",
 }
