@@ -33,8 +33,14 @@ def _first(value, default=None):
 
 
 def _iter_images(images):
-    """Yield HxWxC float arrays from a list of ComfyUI IMAGE tensors/batches."""
-    for item in images or []:
+    """Yield one HxWxC float array per list entry.
+
+    The Request Builder's list is positional: entry N is Picture N (then any
+    continuity frames), and the prompt refers to images by that position.
+    Flattening a multi-frame batch would shift every later reference, so a
+    batch of more than one frame is rejected instead of guessed at.
+    """
+    for position, item in enumerate(images or [], start=1):
         if item is None:
             continue
         arr = (
@@ -42,8 +48,15 @@ def _iter_images(images):
         )
         if arr.ndim == 3:
             arr = arr[None]
-        for frame in arr:
-            yield frame
+        if arr.ndim != 4 or arr.shape[0] != 1:
+            frames = arr.shape[0] if arr.ndim == 4 else "?"
+            raise ValueError(
+                f"H3 Director OpenAI Generate: image #{position} is a batch of {frames} "
+                "frames. Each Picture input must carry exactly one image, otherwise later "
+                "references shift position. Select a single frame (e.g. ImageFromBatch) "
+                "before the Request Builder."
+            )
+        yield arr[0]
 
 
 def _image_part(frame, fmt="JPEG"):
