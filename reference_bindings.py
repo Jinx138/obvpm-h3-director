@@ -170,7 +170,7 @@ def reconcile_subject_references(analysis, context, picture_roles):
             for sid in conflicting:
                 duplicate = by_id[sid]
                 duplicate["source_pictures"] = [p for p in _numbers(duplicate.get("source_pictures")) if p != pic]
-                if duplicate in subjects and not duplicate["source_pictures"]:
+                if duplicate in subjects and not duplicate["source_pictures"] and not duplicate.get("character_id"):
                     subjects.remove(duplicate)
         main["source_pictures"] = sorted(set(_numbers(main.get("source_pictures"))) | {pic})
 
@@ -181,12 +181,12 @@ def reconcile_subject_references(analysis, context, picture_roles):
     return issues
 
 
-def reconcile_endpoint_subjects(current, scenes, picture_roles, connected):
+def reconcile_endpoint_subjects(current, scenes, picture_roles, connected, reserved_ids=()):
     """Map endpoint facts onto current reference bindings, not endpoint IDs.
 
     Current Picture ownership is authoritative. Previous/target Subject IDs
     are local to their own shots. Unclaimed, compatible endpoint references
-    may retain their old ID if free, otherwise use a free local ID. Never
+    receive a fresh local ID, never a preferred historical ID. Never
     union unrelated Picture owners just because their numeric IDs coincide.
     Ambiguous endpoint-only multi-reference overlaps stay unbound.
     """
@@ -242,7 +242,7 @@ def reconcile_endpoint_subjects(current, scenes, picture_roles, connected):
             continue
         if pics & claimed:
             continue
-        sid = old_id if old_id not in bindings else max(bindings, default=0) + 1
+        sid = max(set(bindings) | set(reserved_ids), default=0) + 1
         bindings[sid] = set(pics)
         claimed.update(pics)
         if sid != old_id:
@@ -266,3 +266,32 @@ def endpoint_scene_facts(scene):
             entries.append(value)
         clean[key] = entries
     return clean
+
+
+
+def endpoint_prompt_facts(scene, picture_slots):
+    """Adjacent-clip identity facts, not current labels or casting instructions.
+
+    Keep old numeric IDs only in the stored diagnostic contract. Only current
+    Picture slots may appear as numeric reference hints in the LLM view.
+    """
+    available = {int(x) for x in picture_slots}
+    def clean_text(value):
+        value = re.sub(r"<Subject\s+\d+>", "the adjacent-clip subject", value, flags=re.I)
+        return re.sub(r"<Picture\s+(\d+)>",
+                      lambda m: m[0] if int(m[1]) in available else "the prior reference", value, flags=re.I)
+    def clean(value):
+        if isinstance(value, dict):
+            out = {k: clean(v) for k, v in value.items() if k not in ('subject', 'endpoint_subject')}
+            if 'source_pictures' in out:
+                out['source_pictures'] = [n for n in _numbers(out['source_pictures']) if n in available]
+            return out
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        if isinstance(value, str):
+            return clean_text(value)
+        return value
+    out = clean(endpoint_scene_facts(scene))
+    for key in ('picture_roles', 'environment_references'):
+        out[key] = [row for row in out.get(key, []) if isinstance(row, dict) and _int(row.get('picture')) in available]
+    return out

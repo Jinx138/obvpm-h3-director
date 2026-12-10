@@ -94,7 +94,7 @@ def sanitize_actor_bindings(analysis):
             n = int(entry['subject'])
         except (KeyError, ValueError, TypeError):
             continue
-        if not isinstance(entry.get('source_pictures'), list) or not entry['source_pictures']:
+        if not ((isinstance(entry.get('source_pictures'), list) and entry['source_pictures']) or (entry.get('character_id') and entry.get('refmod_visual') is True)):
             continue
         valid.add(n)
     corrected = 0

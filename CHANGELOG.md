@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7.0 — Context-Aware Directing
+
+- Consolidate the Director and development reference-context packages into one node pack; retain existing node IDs and legacy socket layouts.
+- Add multiple visual RefMods, editable character descriptions, prepared reference context, Picture mapping, previews and environment subjects.
+- Introduce manual and native OBVPM bundle Context Prepare/Request Builder integration; streamline the standalone Vanilla builder and preserve legacy compatibility.
+- Extend DIRECT, Auto-Approve, snapshot/materialization and current-context status handling; preserve native generation and seed hunting.
+- Separate narrative and technical continuity boundaries; preserve temporal cast presence and current reference authority across Extend, Prepend and Bridge.
+- Optimize boundary vision inputs and LLM-side context serialization; retain full debug/snapshot information.
+- Align creative H3 skills and strengthen dialogue/speaker normalization and invalid-analysis handling.
+- Add initial metadata-based audio context grounding (not acoustic analysis).
+- Ship two sanitized portable workspaces, updated installation notes and video tutorial. See RELEASE_NOTES.md and TEST_REPORT.md.
+
 ## v0.6.6 — Creative Freedom & Composer Fidelity
 
 - Externalize static prompt instructions, request templates and performance/tone skills; separate speaker resolution and dynamic contract preparation from the prompt assembler.

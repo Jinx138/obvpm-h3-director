@@ -1,0 +1,17 @@
+# Release verification — v0.7.0
+
+- Input archive: H3_director_installed.tar.gz. All seven installed dev15d patch-manifest SHA256 after-hashes matched before consolidation. Main and separate development character_contract.py were identical.
+- Runtime merge: 17 node classes registered with matching display-name keys. Original node identifiers are retained; compact standalone builder receives a new internal identifier to avoid socket-index changes on existing graphs.
+- Selected Python test run: 308 executed, 307 passed, 1 skipped, 0 failures/errors (Python 3.13, CPU torch). Includes new compact/legacy equivalence, registration and both workspace graph checks; existing RefMod, reference, dialogue, audio metadata, boundary and vision budget tests. Nine older example/metadata assertions were excluded because they target the superseded v0.6.6 single-workspace structure (listed in tests/run_release_rc1.py). Obsolete incremental installer/rollback tests were not carried over as runtime tests. The original broad run before these exclusions had 2 failures and 7 errors, all nine corresponding to the superseded example assertions. Historical tests remain in the test source for future audit.
+- JavaScript: seven selected frontend scripts passed (version metadata, hunt guard, original dynamic sockets, fixed sockets, Prepare aux-id, bundle labels, new compact history). All eight runtime JS files passed ES-module syntax checks. The old broad frontend run also contained nine failing scripts, primarily older VM harnesses which only strip the first import and/or expect the old example. These are NOT counted as passed or as fully audited; the historical harness failures remain excluded from the selected frontend verification.
+- Both portable JSON files parse and all root/subgraph links are checked in both directions. Vanilla 37 links; OBVPM 40 links. Model paths empty, both gates and Auto-Approve off. Native KJNodes Get/Set remain in OBVPM only. No live ComfyUI, GPU, LLM or H3 video generation was performed in the test container. The maintainer subsequently reported successful local acceptance of RC.1 with no observed errors.
+- Prompt skills and manifests unchanged from the verified dev15d installation. The separate native OBVPM partial-execution hotfix is not included or modified.
+
+Run the selected Python checks from the package with `python tests/run_release_rc1.py`. For the selected frontend scripts use Node.js and the filenames listed above (test_dev14_metadata.cjs, test_hunt_guard_frontend.cjs, test_rc24_request_builder_frontend.cjs, test_v063_fixed_sockets_frontend.cjs, test_aux_id_dev12b.cjs, test_dev15b_metadata.cjs, test_vanilla_rc1.cjs).
+
+## Final release verification (2026-12-10)
+
+- Compared every runtime Python, JavaScript and skill file to the accepted RC.1 ZIP: all 77 files are byte-for-byte identical. The dev15d internal policy identity is retained deliberately.
+- Updated package and Director workflow version metadata to 0.7.0; updated the tutorial links and release documentation; added the maintainer's current screenshot. Updated the release workspace test's expected version accordingly.
+- Re-ran the selected Python suite: 308 executed, 307 passed, 1 skipped, 0 failures/errors. Re-ran all seven selected JS scripts and eight ES-module syntax checks successfully. Both portable workspace link checks passed (37 Vanilla / 40 OBVPM).
+- The historical test exclusions and limitations above remain applicable. The release packaging change is not a new live-inference test.

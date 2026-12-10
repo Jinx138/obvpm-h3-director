@@ -1,10 +1,18 @@
+# H3-DIRECTOR-NONLEXICAL-DEV12D
+# H3-DIRECTOR-CONTEXT-DEV09
+# H3-DIRECTOR-CONTEXT-DEV08
+# H3-DIRECTOR-CONTEXT-DEV06
 import gc
+from .audio_context import timeline_audio_context, append_audio_context
+from .character_contract import unpack_prepared_context, prepared_brief, align_endpoint_reference_map, scene_guidance_prompt, retention_guidance_prompt, retention_mismatches
+from .character_contract import (merge_character_inputs, character_brief, analyst_context, analyst_system as character_analyst_system, resolve_cast_subjects, cast_allowed_subjects, composer_system as character_composer_system, validate_cast_definitions)
 import json
 import re
 
 import numpy as np
 from .continuity import (
     boundary_frame_index,
+    narrative_boundary_frame_index,
     classify_pin_specs,
     decode_frame,
     extract_subject_contract,
@@ -38,6 +46,7 @@ from .flavour_skills import (
 # H3-DIRECTOR-FLAVOUR-DEV8
 # H3-DIRECTOR-SKILL-ISOLATION-DEV9
 from .speaker_ids import _named_subjects
+from .vocal_events import normalize_nonlexical_speaker_ids
 from .vocal_events import (normalize_vocal_events, normalize_detached_postfix_events,
                            normalize_authorized_terminal_punctuation)
 from .dialogue_authority import authoritative_speech_request, enforce_user_dialogue, bind_collective_dialogue, normalize_shared_line_placeholder
@@ -45,7 +54,7 @@ from .action_fidelity import explicit_pin_roles
 from .reference_roles import (
     make_reference_brief, resolve_reference_roles, enrich_context, status_summary,
 )
-from .reference_bindings import reconcile_subject_references, reconcile_endpoint_subjects, endpoint_scene_facts
+from .reference_bindings import reconcile_subject_references, reconcile_endpoint_subjects, endpoint_scene_facts, endpoint_prompt_facts
 from .contracts import (
     DIRECTOR_CONTEXT_SCHEMA,
     DIRECTOR_CONTEXT_SCHEMA_VERSION,
@@ -226,9 +235,10 @@ def _pil_to_comfy_tensor(image):
 
 
 # Vision handoff ONLY: keep source IMAGE tensors untouched for OBVPM/H3.
-# All numbered references and optional continuity boundary frames use this
-# conservative cap on the list passed exclusively to external Generate #1.
+# Numbered Pictures retain their established budget. Boundary previews convey
+# seam geometry and cast presence, not native H3 reference detail.
 VISION_MAX_PIXELS = 1_000_000
+BOUNDARY_VISION_MAX_PIXELS = 250_000
 
 
 def _limit_vision_image(image, max_pixels=VISION_MAX_PIXELS):
@@ -300,6 +310,7 @@ class H3DirectorFlavour:
     Genre and directing style are independent, and the selected profile is
     frozen in the Director Context alongside Generate #1 analysis.
     """
+    DESCRIPTION = "Select creative priorities for both Director passes. User direction and reference assignments remain authoritative."
     CATEGORY = "obvpm/director"
     FUNCTION = "render"
     RETURN_TYPES = ("DIRECTOR_FLAVOUR",)
@@ -344,6 +355,7 @@ class H3DirectorFlavour:
 
 class H3DirectorRequestBuilder:
     """Build the Director analysis request without owning the LLM runtime."""
+    DESCRIPTION = "Legacy manual request builder. For role editing and RefMods, use Context Prepare and Context Request Builder."
     CATEGORY = "obvpm/director"
     FUNCTION = "build"
     RETURN_TYPES = ("STRING", "STRING", "IMAGE", "STRING", "STRING", "STRING")
@@ -370,13 +382,12 @@ class H3DirectorRequestBuilder:
         return {
             "required": {
                 "flavour_profile": ("DIRECTOR_FLAVOUR", {
-                    "tooltip": "REQUIRED: connect H3 Director Flavour (obvpm). "
-                    "This is a new director architecture; old unwired builders no longer run."
+                    "tooltip": "Connect flavour_profile from H3 Director Flavour (required). User Direction remains authoritative."
                 }),
                 "direction": ("STRING", {
                     "multiline": True,
                     "default": "the two talk about cars",
-                    "tooltip": "Describe this shot: action, camera, staging and any dialogue you explicitly want.",
+                    "tooltip": "Describe action, staging and camera in natural language. Quote exact dialogue. For existing audio say e.g. dance to the supplied music or use it as a cinematic soundtrack.",
                 }),
                 "reference_roles": ("STRING", {
                     "multiline": True, "default": "",
@@ -406,13 +417,13 @@ class H3DirectorRequestBuilder:
                 "pin_specs": ("*", {
                     "tooltip": (
                         "Connect OBVPM Unbundle 'pin_specs' for Extend, Prepend or Bridge continuity. "
-                        "Audio-track pins do not affect shot boundaries."
+                        "Audio-track pins do not affect visual boundaries; relevant timeline audio metadata can ground both Director passes."
                     ),
                 }),
                 # Reserved, typed connection points. Intentionally ignored by
                 # this version: no hidden inference, decoding, or track binding.
-                "audio_in": ("AUDIO", {"tooltip": "Reserved for future audio analysis; ignored in this version."}),
-                "video_in": ("VIDEO", {"tooltip": "Reserved for future video analysis; ignored in this version."}),
+                "audio_in": ("AUDIO", {"tooltip": "Reserved for future direct audio analysis. This input is not read in v0.7.0; timeline audio metadata is handled separately through pin_specs."}),
+                "video_in": ("VIDEO", {"tooltip": "Reserved for future direct video analysis. This input is not read in v0.7.0; visual continuity frames are obtained separately from timeline pins."}),
                 # Fixed diagnostic/timing inputs are declared BEFORE the dynamic
                 # pictures. This keeps their live socket positions stable when
                 # picture_N inputs grow or shrink (including in subgraphs).
@@ -457,7 +468,7 @@ class H3DirectorRequestBuilder:
 
     @staticmethod
     def _load_endpoint(spec, role, llm_images, numbered_picture_count):
-        """Decode one Director-only seam frame and recover its materialized state."""
+        """Decode the technical seam preview and, if different, the intended cut."""
         if spec is None:
             return None, None
 
@@ -470,6 +481,14 @@ class H3DirectorRequestBuilder:
             "decoded_boundary_frame": None,
             "llm_image_position": None,
             "frame_found": False,
+            "narrative_requested_frame": None,
+            "narrative_decoded_frame": None,
+            "narrative_llm_image_position": None,
+            "narrative_frame_found": False,
+            "narrative_offset_frames": None,
+            "timeline_cut_stamped": "tl_cut" in spec,
+            "timeline_cut": spec.get("tl_cut"),
+            "technical_preview_kind": "pin_preview",
             "prompt_found": False,
             "analysis_found": False,
             "direction_found": False,
@@ -497,9 +516,36 @@ class H3DirectorRequestBuilder:
             summary["decoded_boundary_frame"] = decoded
             summary["llm_image_position"] = len(llm_images)  # one-based human-facing position
             summary["frame_found"] = True
+            if wanted >= 0 and decoded != wanted:
+                summary["warnings"].append(f"{role} pin preview decoded frame {decoded}, requested {wanted}")
         except Exception as exc:
             summary["warnings"].append(f"{role} boundary frame unavailable: {exc}")
 
+        # Do not replace the existing physical preview: the native sampler
+        # still uses its own pin resolution. Add a second Director-only image
+        # only when the original cut can be located in the same delivered file.
+        narrative = narrative_boundary_frame_index(spec, role)
+        summary["narrative_requested_frame"] = narrative
+        if narrative is not None and source_path:
+            try:
+                if summary["frame_found"] and summary["decoded_boundary_frame"] == narrative:
+                    narrative_decoded = narrative
+                    position = summary["llm_image_position"]
+                else:
+                    narrative_image, narrative_decoded = decode_frame(source_path, narrative)
+                    if narrative_decoded != narrative:
+                        raise ValueError(f"decoded {narrative_decoded}, expected {narrative}")
+                    llm_images.append(_pil_to_comfy_tensor(narrative_image))
+                    position = len(llm_images)
+                summary["narrative_decoded_frame"] = narrative_decoded
+                summary["narrative_llm_image_position"] = position
+                summary["narrative_frame_found"] = True
+                if summary["frame_found"] and summary["requested_boundary_frame"] == summary["decoded_boundary_frame"]:
+                    summary["narrative_offset_frames"] = narrative - summary["decoded_boundary_frame"]
+            except Exception as exc:
+                summary["warnings"].append(f"{role} narrative boundary unavailable: {exc}")
+        elif "tl_cut" in spec:
+            summary["warnings"].append(f"{role} narrative cut not resolved in the same delivered source")
         if source_path:
             prior = recover_director_state(source_path)
             state["direction"] = prior.get("direction") or ""
@@ -530,6 +576,28 @@ class H3DirectorRequestBuilder:
                 "shared", "missing_frame_note", role=role.capitalize(),
             )
 
+        if summary["narrative_frame_found"]:
+            ordinal = summary["narrative_llm_image_position"]
+            if ordinal == summary["llm_image_position"]:
+                summary["director_note"] += " " + render_message("shared", "same_narrative_frame_note", role=role.upper(), frame=narrative)
+            else:
+                summary["director_note"] += " " + render_message(
+                    "shared", "narrative_frame_note", ordinal=ordinal, role=role.upper(), frame=narrative)
+                offset = summary["narrative_offset_frames"]
+                if offset is not None:
+                    summary["director_note"] += " " + render_message(
+                        "shared", "boundary_offset_note", role=role.upper(),
+                        technical=summary["decoded_boundary_frame"], narrative=narrative,
+                        offset=offset)
+        elif summary["timeline_cut_stamped"]:
+            summary["director_note"] += " " + render_message("shared", "missing_narrative_frame_note", role=role.upper())
+        try:
+            free = max(0, int(spec.get("mask_free_head", 0) or 0))
+        except (ValueError, TypeError):
+            free = 0
+        summary["mask_free_head"] = free
+        if free and spec.get("mode") in ("masked", "both"):
+            summary["director_note"] += " " + render_message("shared", "mask_overlap_note", role=role.upper(), frames=free)
         return summary, state
 
     def build(self, direction, duration_seconds, flavour_profile, pin_specs=None,
@@ -537,7 +605,7 @@ class H3DirectorRequestBuilder:
               reference_roles="", audio_in=None, video_in=None,
               picture_5=None, picture_6=None, picture_7=None, picture_8=None,
               picture_9=None, total_frames=None, length=None,
-              hunting=None, hunt_count=None):
+              hunting=None, hunt_count=None, _prepared_context=None):
         flavour = parse_flavour_profile(flavour_profile)
         # Numbered images stay one-based, matching H3 <Picture N> grammar.
         # Noncontiguous older workflows remain valid: never renumber pictures.
@@ -547,6 +615,10 @@ class H3DirectorRequestBuilder:
             (7, picture_7), (8, picture_8), (9, picture_9),
         ]
         connected = [(slot, pic) for slot, pic in indexed if pic is not None]
+        director_characters = []
+        reference_map = []
+        if _prepared_context is not None:
+            connected, director_characters, reference_map = unpack_prepared_context(_prepared_context)
         picture_slots = [slot for slot, _ in connected]
         llm_images = [pic for _, pic in connected]
 
@@ -579,6 +651,11 @@ class H3DirectorRequestBuilder:
         target_summary, target_state = self._load_endpoint(
             classified.get("target_spec"), "target", llm_images, len(connected)
         )
+        if _prepared_context is not None:
+            for summary, state in ((start_summary, start_state), (target_summary, target_state)):
+                notice = align_endpoint_reference_map(state, reference_map)
+                if summary and notice:
+                    summary.setdefault("warnings", []).append(notice)
         continuity["start_endpoint"] = start_summary
         continuity["target_endpoint"] = target_summary
         for endpoint in (start_summary, target_summary):
@@ -587,20 +664,32 @@ class H3DirectorRequestBuilder:
 
         # Scale only the outgoing vision list; no transformations are applied to
         # the user's original numbered IMAGE nodes or H3 generation inputs.
-        vision_sizing = []
+        vision_sizing = list(_prepared_context.get("vision_sizing", [])) if _prepared_context is not None else []
         reduced_images = []
+        endpoint_labels = {}
+        for role, ep in (("start", start_summary), ("target", target_summary)):
+            if not ep:
+                continue
+            if ep.get("llm_image_position"):
+                endpoint_labels[ep["llm_image_position"]] = role + "_boundary"
+            if ep.get("narrative_llm_image_position") and ep["narrative_llm_image_position"] != ep.get("llm_image_position"):
+                endpoint_labels[ep["narrative_llm_image_position"]] = role + "_narrative_boundary"
         for index, image in enumerate(llm_images):
-            reduced, dimensions = _limit_vision_image(image)
+            if _prepared_context is not None and index < len(picture_slots):
+                reduced_images.append(image)
+                continue
+            is_picture = index < len(picture_slots)
+            cap = VISION_MAX_PIXELS if is_picture else BOUNDARY_VISION_MAX_PIXELS
+            reduced, dimensions = _limit_vision_image(image, max_pixels=cap)
             reduced_images.append(reduced)
             if dimensions is not None:
-                label = (f"picture_{picture_slots[index]}"
-                         if index < len(picture_slots)
-                         else ("start_boundary" if start_summary and start_summary.get("frame_found")
-                               and index == len(picture_slots) else "target_boundary"))
+                label = (f"picture_{picture_slots[index]}" if is_picture
+                         else endpoint_labels.get(index + 1, "continuity_boundary"))
                 vision_sizing.append({"source": label, **dimensions})
         llm_images = reduced_images
         continuity["vision_input_scaling"] = {
             "max_pixels_per_image": VISION_MAX_PIXELS,
+            "max_pixels_per_boundary_image": BOUNDARY_VISION_MAX_PIXELS,
             "images": vision_sizing,
         }
 
@@ -652,6 +741,8 @@ class H3DirectorRequestBuilder:
             requested_duration = duration_frames / 24.0
             duration_source = "timeline_length_frames"
         reference_brief = make_reference_brief(direction, reference_roles, picture_slots)
+        if _prepared_context is not None:
+            reference_brief = prepared_brief(reference_brief, director_characters, reference_map)
         analysis_prompt = analysis_user_prompt(
             direction,
             requested_duration,
@@ -662,6 +753,11 @@ class H3DirectorRequestBuilder:
             reference_brief=reference_brief,
         )
 
+        if _prepared_context is not None:
+            analysis_prompt = retention_guidance_prompt(scene_guidance_prompt(analyst_context(analysis_prompt, director_characters), reference_brief), reference_brief)
+            continuity["warnings"].extend(_prepared_context.get("warnings", []))
+        audio_context = timeline_audio_context(pin_specs, duration_frames)
+        analysis_prompt = append_audio_context(analysis_prompt, audio_context)
         context = {
             "director_flavour": flavour,
             "schema": DIRECTOR_CONTEXT_SCHEMA,
@@ -677,9 +773,14 @@ class H3DirectorRequestBuilder:
             "continuity_note": continuity_note,
             "continuity": continuity,
         }
+        if _prepared_context is not None:
+            context["director_characters"] = director_characters
+            context["reference_map"] = reference_map
         if duration_frames is not None:
             context["duration_source"] = duration_source
             context["duration_frames"] = duration_frames
+        if audio_context is not None:
+            context["audio_context"] = audio_context
         context["director_skill_manifests"] = {
             "analyst": flavour_system_manifest(flavour, "analyst", operation=operation),
             "composer": flavour_system_manifest(flavour, "composer", operation=operation),
@@ -687,6 +788,8 @@ class H3DirectorRequestBuilder:
         context_json = json.dumps(context, ensure_ascii=False, indent=2)
         continuity_info = json.dumps(continuity, ensure_ascii=False, indent=2)
         analyst_system = compose_flavour_system(flavour, "analyst", operation=operation)
+        if _prepared_context is not None:
+            analyst_system = character_analyst_system(analyst_system, director_characters)
         print("[H3 Director] Analyst system: "
               f"{len(analyst_system)} chars | "
               f"{len(analyst_system.split())} words | "
@@ -708,8 +811,90 @@ class H3DirectorRequestBuilder:
         }
 
 
+
+class H3DirectorContextRequestBuilder(H3DirectorRequestBuilder):
+    """Fixed-socket request builder for the prepared reference context."""
+    DESCRIPTION = "Build a Director request from prepared references and manual shot timing. Works without OBVPM; optional timeline fields can supply continuity and audio metadata."
+    @classmethod
+    def INPUT_TYPES(cls):
+        spec = H3DirectorRequestBuilder.INPUT_TYPES()
+        req = spec["required"]
+        req["reference_context"] = ("H3_DIRECTOR_REFERENCE_CONTEXT", {"tooltip": "Connect reference_context from Context Prepare. Its Reference Map defines the native Picture labels. Use identical source pictures and RefMods in native H3; the Director only prepares semantic context."})
+        spec["required"] = {"flavour_profile": req.pop("flavour_profile"), "reference_context": req.pop("reference_context"), **req}
+        spec["optional"] = {k:v for k,v in spec["optional"].items() if not k.startswith("picture_")}
+        return spec
+
+    def build(self, direction, duration_seconds, flavour_profile, reference_context,
+              pin_specs=None, reference_roles="", audio_in=None, video_in=None,
+              total_frames=None, length=None, hunting=None, hunt_count=None):
+        if reference_context is None:
+            raise ValueError("Connect H3 Director Context Prepare to reference_context.")
+        result = super().build(direction, duration_seconds, flavour_profile,
+            pin_specs=pin_specs, reference_roles=reference_roles, audio_in=audio_in,
+            video_in=video_in, total_frames=total_frames, length=length,
+            hunting=hunting, hunt_count=hunt_count, _prepared_context=reference_context)
+        if isinstance(result, dict):
+            outputs = result.get("result") or ()
+            if len(outputs) >= 4:
+                try:
+                    timing = json.loads(outputs[3])
+                    if timing.get("duration_frames") is not None:
+                        label = f'{timing["duration_seconds"]:.3f} s | {timing["duration_frames"]} frames @ 24 fps'
+                    else:
+                        label = f'{timing["duration_seconds"]:.3f} s | manual duration'
+                    result.setdefault("ui", {})["director_effective_duration"] = [label]
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    pass
+        return result
+
+class H3DirectorContextRequestBuilderVanilla(H3DirectorContextRequestBuilder):
+    """Standalone compact builder. Old class retains its exact socket layout."""
+    DESCRIPTION = "Build a standalone H3 request from prepared references and manual shot duration. Audio/video inputs are reserved for future analysis."
+    @classmethod
+    def INPUT_TYPES(cls):
+        spec = super().INPUT_TYPES()
+        spec["required"].pop("reference_roles")
+        spec["required"]["duration_seconds"] = ("FLOAT", {"default": 5.2, "min": 1.0, "max": 15.0, "step": 0.1, "tooltip": "Shot duration in seconds. Edit here or connect a FLOAT duration source."})
+        spec["optional"] = {k:v for k,v in spec["optional"].items() if k in ("audio_in", "video_in")}
+        return spec
+
+    def build(self, direction, duration_seconds, flavour_profile, reference_context, audio_in=None, video_in=None):
+        return super().build(direction, duration_seconds, flavour_profile, reference_context, audio_in=audio_in, video_in=video_in)
+
+
+class H3DirectorContextRequestBuilderBundle(H3DirectorContextRequestBuilder):
+    """Fixed compact OBVPM timeline bundle input; same six outputs as the manual builder."""
+    DESCRIPTION = "Connect Get_h3_timeline_outputs directly (no Unbundle required). Timeline duration, visual continuity and relevant audio metadata are read automatically. No acoustic analysis."
+    @classmethod
+    def INPUT_TYPES(cls):
+        spec = super().INPUT_TYPES()
+        req = spec["required"]
+        req.pop("duration_seconds")
+        req.pop("reference_roles")
+        spec["required"] = {"flavour_profile": req.pop("flavour_profile"),
+            "reference_context": req.pop("reference_context"),
+            "timeline_bundle": ("OBVPM_BUNDLE", {"tooltip": "Connect Get_h3_timeline_outputs. Reads length (24 fps), pin_specs (continuity and relevant audio metadata), hunting and hunt_count. Audio contents are not analyzed; native queue and conditioning remain owned by OBVPM."}), **req}
+        spec["optional"] = {k:v for k,v in spec["optional"].items() if k in ("audio_in", "video_in")}
+        return spec
+
+    def build(self, direction, flavour_profile, reference_context, timeline_bundle,
+              reference_roles="", audio_in=None, video_in=None):
+        if not isinstance(timeline_bundle, dict):
+            raise ValueError("Connect the OBVPM h3_timeline_outputs bundle (named dictionary).")
+        if "length" not in timeline_bundle or timeline_bundle["length"] is None:
+            raise ValueError("Timeline bundle is missing length (24-fps frame count).")
+        if "pin_specs" not in timeline_bundle:
+            raise ValueError("Timeline bundle is missing pin_specs; continuity cannot be determined safely.")
+        return super().build(direction, 5.2, flavour_profile, reference_context,
+            pin_specs=timeline_bundle["pin_specs"], reference_roles="",
+            audio_in=audio_in, video_in=video_in, length=timeline_bundle["length"],
+            hunting=timeline_bundle.get("hunting"), hunt_count=timeline_bundle.get("hunt_count"))
+
+
+
 class H3DirectorVRAMHandoff:
     """Optional visible ComfyUI -> external/local LLM VRAM handoff barrier."""
+    DESCRIPTION = "Free ComfyUI-managed VRAM before local LLM inference. Passes system and prompt through unchanged."
     CATEGORY = "obvpm/director"
     FUNCTION = "handoff"
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -719,8 +904,8 @@ class H3DirectorVRAMHandoff:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "system": ("STRING", {"forceInput": True}),
-                "prompt": ("STRING", {"forceInput": True}),
+                "system": ("STRING", {"forceInput": True, "tooltip": "System instructions from Request Builder; passed through unchanged."}),
+                "prompt": ("STRING", {"forceInput": True, "tooltip": "Analysis request from Request Builder; passed through unchanged."}),
                 "enabled": ("BOOLEAN", {
                     "default": True,
                     "tooltip": "When enabled, unload ComfyUI-managed models and clear CUDA cache before the external LLM runs.",
@@ -756,6 +941,7 @@ class H3DirectorAnalysisSnapshot:
     Unlike a second OUTPUT_NODE, this node runs only if a downstream consumer
     actually requests it. That preserves the existing Shot Editor freeze barrier.
     """
+    DESCRIPTION = "Capture Pass #1 analysis together with its exact context. Materialized ON reuses the saved pair for composition."
     CATEGORY = "obvpm/director"
     FUNCTION = "snapshot"
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -765,18 +951,18 @@ class H3DirectorAnalysisSnapshot:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "raw_analysis": ("STRING", {"forceInput": True, "multiline": True, "lazy": True}),
-                "director_context": ("STRING", {"forceInput": True, "multiline": True, "lazy": True}),
+                "raw_analysis": ("STRING", {"forceInput": True, "multiline": True, "lazy": True, "tooltip": "Connect Generate #1 response. Evaluated only when this snapshot is not materialized."}),
+                "director_context": ("STRING", {"forceInput": True, "multiline": True, "lazy": True, "tooltip": "Connect Request Builder director_context. Captured together with the analysis."}),
                 "materialized": ("BOOLEAN", {
                     "default": False,
                     "tooltip": (
-                        "OFF: capture fresh Generate #1 analysis and context on the next run (then turns ON). "
-                        "ON: reuse the saved values without rerunning Generate #1."
+                        "OFF: run Generate #1 on DIRECT if the Shot Editor is also OFF. "
+                        "ON: reuse the saved analysis for Recompose. The Shot Editor gate is independent."
                     ),
                 }),
                 "snapshot_raw_analysis": ("STRING", {
                     "multiline": True, "default": "",
-                    "tooltip": "Saved Generate #1 analysis; editable after capture." ,
+                    "tooltip": "Saved Generate #1 analysis JSON. Paired with the saved context; open both gates to refresh after changing direction, references or audio." ,
                 }),
                 "snapshot_director_context": ("STRING", {
                     "multiline": True, "default": "",
@@ -868,6 +1054,7 @@ class H3DirectorContextReset:
     no input connections, generation dependencies, or OBVPM timeline mutation.
     The same action is available directly on Analysis Snapshot / Shot Editor.
     """
+    DESCRIPTION = "Clear saved Director state in the open workflow using the reset button. Does not delete timeline clips."
     CATEGORY = "obvpm/director"
     FUNCTION = "noop"
     RETURN_TYPES = ()
@@ -882,6 +1069,7 @@ class H3DirectorContextReset:
 
 class H3DirectorAnalysisCompose:
     """Normalize the analysis response and build the final H3 composition request."""
+    DESCRIPTION = "Normalize the captured analysis and build the text request for Generate #2. Uses the same saved context as Pass #1."
     CATEGORY = "obvpm/director"
     FUNCTION = "compose_request"
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING")
@@ -897,8 +1085,8 @@ class H3DirectorAnalysisCompose:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "raw_analysis": ("STRING", {"forceInput": True, "multiline": True}),
-                "director_context": ("STRING", {"forceInput": True, "multiline": True}),
+                "raw_analysis": ("STRING", {"forceInput": True, "multiline": True, "tooltip": "Connect the raw_analysis output of Analysis Snapshot."}),
+                "director_context": ("STRING", {"forceInput": True, "multiline": True, "tooltip": "Connect the matching director_context output of Analysis Snapshot; do not substitute a newer context."}),
             }
         }
 
@@ -951,11 +1139,14 @@ class H3DirectorAnalysisCompose:
         # actual connected Picture slots 3/4. Move descriptions only when
         # a unique explicit `(Picture N)` label identifies the real slot.
         reconcile_asset_slots(analysis_obj, picture_slots)
+        cast_subjects, cast_issues = resolve_cast_subjects(analysis_obj, ctx.get("director_characters") or [])
+        if cast_issues:
+            ctx.setdefault("reference_binding_issues", []).extend(cast_issues)
         picture_roles = resolve_reference_roles(analysis_obj, ctx)
         reference_binding_issues = reconcile_subject_references(
             analysis_obj, ctx, picture_roles)
         if reference_binding_issues:
-            ctx["reference_binding_issues"] = reference_binding_issues
+            ctx.setdefault("reference_binding_issues", []).extend(reference_binding_issues)
 
         # Deterministic H3 reference boundary: <Subject N> is a reference label,
         # not a generic character/viewpoint ID. Keep only Subjects that are
@@ -963,6 +1154,7 @@ class H3DirectorAnalysisCompose:
         available_picture_set = {int(x) for x in picture_slots}
         allowed_subject_map = {}
         sanitized_subjects = []
+        discarded_subject_ids = set()
         for item in analysis_obj.get("subjects") or []:
             if not isinstance(item, dict):
                 continue
@@ -978,13 +1170,16 @@ class H3DirectorAnalysisCompose:
                     continue
                 if pic_no in available_picture_set:
                     source_pictures.append(pic_no)
-            if not source_pictures:
+            cast_ref = cast_subjects.get(subject_no)
+            if not source_pictures and not (cast_ref and cast_ref["refmod_visual"]):
+                discarded_subject_ids.add(subject_no)
                 continue
             clean = dict(item)
             clean["source_pictures"] = sorted(set(source_pictures))
             sanitized_subjects.append(clean)
             allowed_subject_map.setdefault(subject_no, set()).update(source_pictures)
         analysis_obj["subjects"] = sanitized_subjects
+        cast_subjects = {n: c for n, c in cast_subjects.items() if n in allowed_subject_map}
 
         operation = str(ctx.get("operation", "new")).casefold()
         continuity_states = ctx.get("continuity_states") or {}
@@ -1013,10 +1208,19 @@ class H3DirectorAnalysisCompose:
             # Endpoint IDs are shot-local. Reconcile reference ownership with
             # the current Analyst instead of unioning by numeric Subject ID.
             continuity_contract = analysis_obj["continuity_contract"]
+            for track in analysis_obj.get("performance_tracks") or []:
+                if not isinstance(track, dict):
+                    continue
+                try:
+                    actor_subject = int(track.get("reference_subject"))
+                except (TypeError, ValueError):
+                    continue
+                if actor_subject > 0 and actor_subject not in allowed_subject_map:
+                    discarded_subject_ids.add(actor_subject)
             allowed_subject_map, endpoint_issues = reconcile_endpoint_subjects(
                 allowed_subject_map,
                 [continuity_contract[k] for k in ("start_scene", "target_scene")],
-                picture_roles, available_picture_set)
+                picture_roles, available_picture_set, reserved_ids=discarded_subject_ids)
             if endpoint_issues:
                 ctx.setdefault("reference_binding_issues", []).extend(endpoint_issues)
             for role_key in ("start_scene", "target_scene"):
@@ -1027,11 +1231,7 @@ class H3DirectorAnalysisCompose:
 
         analysis_obj["reference_contract"] = {
             "picture_roles": picture_roles,
-            "allowed_subjects": [
-                {"subject": n, "source_pictures": sorted(pics)}
-                for n, pics in sorted(allowed_subject_map.items())
-                if pics
-            ],
+            "allowed_subjects": cast_allowed_subjects(allowed_subject_map, cast_subjects),
             "required_picture_bindings": _required_picture_bindings(
                 picture_roles,
                 [{"subject": n, "source_pictures": sorted(pics)}
@@ -1056,6 +1256,23 @@ class H3DirectorAnalysisCompose:
         analysis_obj["action_contract"] = explicit_pin_roles(
             str(ctx.get("direction") or ""), _named_subjects(analysis_obj)
         )
+        # Keep physical slot numbers out of the LLM-facing Composer JSON.
+        # Historical numeric IDs are retained for diagnostic/provenance JSON,
+        # never for the text-only Composer's identity decisions.
+        composition_view = dict(analysis_obj)
+        if operation in {"extend", "prepend", "bridge"}:
+            composition_view["continuity_contract"] = dict(analysis_obj["continuity_contract"])
+            for key in ("start_scene", "target_scene"):
+                composition_view["continuity_contract"][key] = endpoint_prompt_facts(
+                    composition_view["continuity_contract"][key], picture_slots)
+        composition_analysis_json = json.dumps(
+            composition_view, ensure_ascii=False,
+            **({"separators": (",", ":")} if operation in {"extend", "prepend", "bridge"}
+               else {"indent": 2}),
+        )
+        if "reference_map" in ctx:
+            analysis_obj["director_reference_map"] = ctx["reference_map"]
+            analysis_obj["director_reference_characters"] = ctx.get("director_characters", [])
         analysis_json = json.dumps(analysis_obj, ensure_ascii=False, indent=2)
         # The accepted picture assignments are part of the outgoing Director
         # Context, materialized analysis, and downstream OBVPM Shot State.
@@ -1064,12 +1281,14 @@ class H3DirectorAnalysisCompose:
             str(ctx.get("direction", "")),
             float(ctx.get("duration_seconds", 5.2)),
             picture_slots,
-            analysis_json,
+            composition_analysis_json,
             operation=str(ctx.get("operation", "new")),
             continuity_context=ctx.get("continuity_states") or {},
             continuity_note=str(ctx.get("continuity_note", "")),
         )
-        composer_system = compose_flavour_system(flavour, "composer", operation=str(ctx.get("operation", "new")))
+        prompt = retention_guidance_prompt(scene_guidance_prompt(prompt, ctx.get("reference_roles")), ctx.get("reference_roles"), analysis_obj)
+        prompt = append_audio_context(prompt, ctx.get("audio_context"))
+        composer_system = character_composer_system(compose_flavour_system(flavour, "composer", operation=str(ctx.get("operation", "new"))), cast_subjects)
         # Promote the current-shot user dialogue delivery contract into the
         # system message as well as the user prompt. No third inference pass.
         speech = (analysis_obj.get("intent") or {}).get("speech_request") or {}
@@ -1091,6 +1310,7 @@ class H3DirectorAnalysisCompose:
 
 class H3DirectorResponseValidator:
     """Validate the external LLM response and expose optional repair instructions."""
+    DESCRIPTION = "Validate the H3 prompt against the Director context and analysis. PASS or WARNING may proceed through Auto-Approve; FAIL blocks automatic generation."
     CATEGORY = "obvpm/director"
     FUNCTION = "validate"
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING")
@@ -1109,9 +1329,9 @@ class H3DirectorResponseValidator:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "raw_response": ("STRING", {"forceInput": True, "multiline": True}),
-                "analysis_json": ("STRING", {"forceInput": True, "multiline": True}),
-                "director_context": ("STRING", {"forceInput": True, "multiline": True}),
+                "raw_response": ("STRING", {"forceInput": True, "multiline": True, "tooltip": "Connect Generate #2 response."}),
+                "analysis_json": ("STRING", {"forceInput": True, "multiline": True, "tooltip": "Connect the normalized analysis_json from Analysis Compose."}),
+                "director_context": ("STRING", {"forceInput": True, "multiline": True, "tooltip": "Connect director_context from Analysis Compose."}),
             }
         }
 
@@ -1172,6 +1392,7 @@ class H3DirectorResponseValidator:
         prompt, postfix_events_fixed = normalize_detached_postfix_events(prompt, analysis_for_refs)
         prompt, punctuation_fixed = normalize_authorized_terminal_punctuation(prompt, analysis_for_refs)
         prompt, dialogue_tags_added, speaker_ids_added = normalize_vocal_events(prompt, analysis_for_refs)
+        prompt, nonlexical_ids_removed = normalize_nonlexical_speaker_ids(prompt, analysis_for_refs)
         allowed_subjects = {
             int(item.get("subject"))
             for item in ((analysis_for_refs.get("reference_contract") or {}).get("allowed_subjects") or [])
@@ -1227,6 +1448,10 @@ class H3DirectorResponseValidator:
             required_actions=effective_actions,
         )
 
+        problems.extend(validate_cast_definitions(prompt, analysis_for_refs))
+        # Current user-selected retention is checked, not silently rewritten.
+        for issue in retention_mismatches(prompt, analysis_for_refs, ctx.get("reference_roles")):
+            problems.append(ValidationWarning(issue))
         validation = report(problems)
         if shared_lines_added:
             validation += (f"\nAUTO-NORMALIZED — expanded {shared_lines_added} verbatim, individually grounded "
@@ -1237,6 +1462,9 @@ class H3DirectorResponseValidator:
         if punctuation_fixed:
             validation += (f"\nAUTO-NORMALIZED — restored exact user punctuation in {punctuation_fixed} "
                            "grounded dialogue event(s); no spoken words changed.")
+        if nonlexical_ids_removed:
+            validation += (f"\nAUTO-NORMALIZED — removed {nonlexical_ids_removed} redundant speaker marker(s) "
+                           "from nonlexical vocalizations; action and sound unchanged.")
         if dialogue_tags_added:
             validation += (f"\nAUTO-NORMALIZED — restored {dialogue_tags_added} canonical dialogue tag(s) "
                            "for verbatim, locally grounded user speech.")
@@ -1334,6 +1562,7 @@ class H3DirectorShotState:
     OBVPM still captures the literal prompt at queue time: use a separate
     H3 queue after Director preparation for accurate Recipe provenance.
     """
+    DESCRIPTION = "DIRECT runs the required LLM passes according to the two materialization gates. Review and apply the result to Recipe, or enable Auto-Approve for native generation."
     CATEGORY = "obvpm/director"
     FUNCTION = "store"
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING", "STRING")
@@ -1344,14 +1573,14 @@ class H3DirectorShotState:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "current_direction": ("STRING", {"forceInput": True, "lazy": True}),
-                "current_h3_prompt": ("STRING", {"forceInput": True, "lazy": True}),
-                "current_analysis": ("STRING", {"forceInput": True, "lazy": True}),
+                "current_direction": ("STRING", {"forceInput": True, "lazy": True, "tooltip": "Connect the Core current_direction output. Lazy while materialized."}),
+                "current_h3_prompt": ("STRING", {"forceInput": True, "lazy": True, "tooltip": "Connect the Core h3_prompt output. Lazy while materialized."}),
+                "current_analysis": ("STRING", {"forceInput": True, "lazy": True, "tooltip": "Connect the Core analysis_json output. Lazy while materialized."}),
                 "materialized": ("BOOLEAN", {
                     "default": False,
                     "tooltip": (
-                        "OFF: capture Director outputs on the next run (then turns ON). "
-                        "ON: reuse saved shot fields without running upstream LLMs."
+                        "OFF: DIRECT composes a fresh prompt, using the Core gate to decide whether to analyze again. "
+                        "ON: reuse saved shot fields. DIRECT with Auto-Approve ON runs native generation using the existing Recipe; with Auto-Approve OFF it does not execute."
                     ),
                 }),
                 "shot_direction": ("STRING", {
@@ -1362,7 +1591,7 @@ class H3DirectorShotState:
                 "shot_h3_prompt": ("STRING", {
                     "multiline": True,
                     "default": "",
-                    "tooltip": "Saved H3 prompt. Fresh purple NEXT RUN Recipes can auto-fill; use Apply to replace existing text.",
+                    "tooltip": "Review or edit the composed H3 prompt here. Use Apply approved prompt to Recipe to transfer it; direct Recipe edits need no new LLM pass.",
                 }),
                 "shot_analysis": ("STRING", {
                     "multiline": True,
@@ -1503,6 +1732,7 @@ class H3DirectorRecipePrompt:
     reservation, explicitly set by the Shot Editor's Apply action, manually
     edited, or restored from historical OBVPM Recipes / next_draft.
     """
+    DESCRIPTION = "Editable literal H3 prompt for native generation. Keep alone in its own [restore] group in OBVPM; no live wire from the Shot Editor is required."
     CATEGORY = "obvpm/director"
     FUNCTION = "emit"
     RETURN_TYPES = ("STRING",)
@@ -1516,8 +1746,7 @@ class H3DirectorRecipePrompt:
                     "multiline": True,
                     "default": "",
                     "tooltip": (
-                        "Editable H3 prompt for OBVPM Recipes. "
-                        "Put only this node in its own [restore] group and connect 'prompt' directly to H3."
+                        "Editable literal H3 prompt. Connect prompt directly to H3. With the Shot Editor materialized, edit here and use native generation controls without rerunning the LLMs. For OBVPM, keep this node alone in its [restore] group."
                     ),
                 }),
             },
@@ -1543,6 +1772,9 @@ NODE_CLASS_MAPPINGS = {
     "H3DirectorStatus": H3DirectorStatus,
     "H3DirectorFlavour": H3DirectorFlavour,
     "H3DirectorRequestBuilder": H3DirectorRequestBuilder,
+    "H3DirectorContextRequestBuilder": H3DirectorContextRequestBuilder,
+    "H3DirectorContextRequestBuilderVanilla": H3DirectorContextRequestBuilderVanilla,
+    "H3DirectorContextRequestBuilderBundle": H3DirectorContextRequestBuilderBundle,
     "H3DirectorVRAMHandoff": H3DirectorVRAMHandoff,
     "H3DirectorAnalysisSnapshot": H3DirectorAnalysisSnapshot,
     "H3DirectorContextReset": H3DirectorContextReset,
@@ -1556,6 +1788,9 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "H3DirectorStatus": "H3 Director Status (obvpm)",
     "H3DirectorFlavour": "H3 Director Flavour (obvpm)",
     "H3DirectorRequestBuilder": "H3 Director Request Builder (obvpm)",
+    "H3DirectorContextRequestBuilder": "H3 Director Context Request Builder · Legacy",
+    "H3DirectorContextRequestBuilderVanilla": "H3 Director Context Request Builder",
+    "H3DirectorContextRequestBuilderBundle": "H3 Director Context Request Builder · Bundle (obvpm)",
     "H3DirectorVRAMHandoff": "H3 Director VRAM Handoff (obvpm)",
     "H3DirectorAnalysisSnapshot": "H3 Director Analysis Snapshot (obvpm)",
     "H3DirectorContextReset": "H3 Director Reset Context (obvpm)",

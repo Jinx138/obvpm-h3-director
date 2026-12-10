@@ -1,0 +1,51 @@
+import json, unittest, pathlib, importlib.util, sys
+from fixture_flavour import NEUTRAL_FLAVOUR
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('release_rc1', ROOT/'__init__.py',submodule_search_locations=[str(ROOT)])
+pkg=importlib.util.module_from_spec(spec);sys.modules[spec.name]=pkg;spec.loader.exec_module(pkg)
+from release_rc1.nodes import H3DirectorContextRequestBuilderVanilla, H3DirectorContextRequestBuilder, H3DirectorContextRequestBuilderBundle
+from release_rc1.context_prepare import build_context
+class Release(unittest.TestCase):
+ def test_node_registration(self):
+  self.assertEqual(len(pkg.NODE_CLASS_MAPPINGS),17)
+  self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS),set(pkg.NODE_DISPLAY_NAME_MAPPINGS))
+  for key in ('H3DirectorContextPrepare','H3DirectorContextPrepareBundle','H3DirectorContextRequestBuilderVanilla','H3DirectorContextRequestBuilder','H3DirectorRefModContext','H3DirectorCharacterContext'):
+   self.assertIn(key,pkg.NODE_CLASS_MAPPINGS)
+ def test_compact_equivalence(self):
+  cls=H3DirectorContextRequestBuilderVanilla; spec=cls.INPUT_TYPES()
+  self.assertEqual(set(spec['required']),{'flavour_profile','reference_context','direction','duration_seconds'})
+  self.assertEqual(set(spec['optional']),{'audio_in','video_in'})
+  old=H3DirectorContextRequestBuilder.INPUT_TYPES()
+  self.assertTrue({'pin_specs','hunting','hunt_count','length'}<=set(old['optional']))
+  self.assertIn('reference_roles',old['required'])
+  self.assertEqual(set(H3DirectorContextRequestBuilderBundle.INPUT_TYPES()['required']),{'flavour_profile','reference_context','timeline_bundle','direction'})
+  c,_,_=build_context(use_refmods=False,previews=False)
+  for duration in (3.7,5.2,12.0):
+   args=('A curtain moves.',duration,NEUTRAL_FLAVOUR,c)
+   self.assertEqual(cls().build(*args),H3DirectorContextRequestBuilder().build(*args))
+ def test_workspaces(self):
+  for p in (ROOT/'examples').glob('*.json'):
+   j=json.loads(p.read_text()); graphs=[j,*j['definitions']['subgraphs']]
+   for g in graphs:
+    nodes={n['id']:n for n in g['nodes']}; links={}
+    for link in g['links']:
+     l=dict(zip(('id','origin_id','origin_slot','target_id','target_slot','type'),link)) if isinstance(link,list) else link
+     lid,a,b,ai,bi,t=(l[k] for k in ('id','origin_id','target_id','origin_slot','target_slot','type'));links[lid]=l
+     s=g['inputs'][ai] if a==-10 else nodes[a]['outputs'][ai];d=g['outputs'][bi] if b==-20 else nodes[b]['inputs'][bi]
+     self.assertIn(s['type'],(t,'*'));self.assertIn(d['type'],(t,'*'));self.assertIn(lid,s['linkIds'] if a==-10 else s['links']);self.assertTrue(lid in d['linkIds'] if b==-20 else d['link']==lid)
+    for n in nodes.values():
+     for i,v in enumerate(n.get('inputs',[])):
+      if v.get('link') is not None:self.assertEqual((links[v['link']]['target_id'],links[v['link']]['target_slot']),(n['id'],i))
+     for i,v in enumerate(n.get('outputs',[])):
+      for lid in v.get('links') or []:self.assertEqual((links[lid]['origin_id'],links[lid]['origin_slot']),(n['id'],i))
+     if n['type'].startswith('H3Director'):
+      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.0')
+     w=n.get('widgets_values_named',{})
+     if n['type'] in ('H3DirectorAnalysisSnapshot','H3DirectorShotState'):self.assertIs(w['materialized'],False)
+     if n['type']=='H3DirectorShotState':self.assertFalse(n['properties'].get('director_auto_approve_v1',False))
+     if n['type']=='LlamaCppMtmd_CreateSession':self.assertEqual(w['model_path'],'');self.assertEqual(w['mmproj_path'],'[none]');self.assertEqual(w['n_ctx'],8192)
+     if n['type']=='LlamaCppMtmd_Generate':self.assertIs(w['session_unload'],True)
+   builder=next(n for n in j['nodes'] if 'RequestBuilder' in n['type']);self.assertEqual(builder['widgets_values'][0],'')
+   if 'Vanilla' in p.name:
+    self.assertEqual(builder['type'],'H3DirectorContextRequestBuilderVanilla');self.assertEqual({i['name'] for i in builder['inputs']}, {'flavour_profile','reference_context','direction','duration_seconds','audio_in','video_in'});self.assertFalse(any(n['type'] in ('GetNode','SetNode') for n in j['nodes']))
+   else:self.assertEqual(builder['type'],'H3DirectorContextRequestBuilderBundle')

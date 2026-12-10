@@ -31,7 +31,7 @@ def _source(name, analysis):
     }:
         return None
     if not any(isinstance(x, dict) and str(x.get('subject')) == str(result)
-               and str(x.get('kind', '')).casefold() == 'person' and x.get('source_pictures')
+               and str(x.get('kind', '')).casefold() == 'person' and (x.get('source_pictures') or (x.get('character_id') and 'allowed_subjects' in refs))
                for x in analysis.get('subjects') or []):
         return None
     return result
@@ -258,3 +258,99 @@ def normalize_vocal_events(prompt, analysis):
     if _speech_checks(fixed, speech, mapping):
         return text, 0, 0
     return fixed, len(edits), ids
+
+# H3-DIRECTOR-NONLEXICAL-DEV12F
+# Speaker IDs belong to canonical dialogue events, not to ordinary prose.
+# User-authorized/required speech remains the existing dialogue pipeline's job.
+_NONLEXICAL_TAG = re.compile(r'<\s*/?\s*d\b', re.I)
+_NONLEXICAL_SENTENCE_BREAK = re.compile(r'[.!?][ \t\r\n]+(?=[A-Z<\[])')
+_NONLEXICAL_SUBJECT_LEAD = re.compile(r'<Subject\s+\d+>[ \t]+$')
+
+
+def normalize_nonlexical_speaker_ids(prompt, analysis):
+    """Remove structurally orphaned markers in explicitly no-speech shots.
+
+    No list of vocal predicates or global speech-word/quotation veto. Never
+    edit tag contents, renumber speakers, repair malformed dialogue, or infer
+    words. In a mixed shot preserve the sole candidate for each dialogue tag;
+    only discard surplus candidates separated from a later explicit marker by
+    a sentence boundary. Required or authorized dialogue stays fail-closed.
+    """
+    text = str(prompt or '')
+    if not isinstance(analysis, dict):
+        return text, 0
+    intent = analysis.get('intent')
+    speech = intent.get('speech_request') if isinstance(intent, dict) else None
+    if (not isinstance(speech, dict)
+            or str(speech.get('mode', '')).casefold() != 'none'
+            or speech.get('required') is not False or speech.get('utterances')
+            or speech.get('unresolved_collective_speakers')
+            or speech.get('unresolved_dialogue_events')
+            or speech.get('authority') == 'user_direction'):
+        return text, 0
+    span = _detail_span(text)
+    if span is None:
+        return text, 0
+    start, end = span
+    events = list(DIALOGUE_RE.finditer(text, start, end))
+    # All apparent tags must be accounted for by canonical events within detail.
+    # Even an unrelated malformed tag is an actual structural error.
+    if len(list(_NONLEXICAL_TAG.finditer(text))) != 2 * len(events):
+        return text, 0
+    # The existing quote/event tokenizer protects literal content. A Subject
+    # possessive is not an opening quote; mask only its apostrophe, in place.
+    quote_text = re.sub(r"(<Subject\s+\d+>)['’](?=s\b)", r"\1 ", text)
+    literals = list(_EVENT.finditer(quote_text))
+
+    def in_literal(mark):
+        return any(q.start() <= mark.start() < q.end() for q in literals)
+
+    def local_quote(mark, limit):
+        # An immediately following literal may represent missing dialogue.
+        # An unrelated quotation in a later sentence is not a veto.
+        tail = text[mark.end():limit]
+        stop = _NONLEXICAL_SENTENCE_BREAK.search(tail)
+        if stop:
+            limit = mark.end() + stop.start()
+        subject = SUBJECT_RE.search(text, mark.end(), limit)
+        if subject:
+            limit = subject.start()
+        return any(mark.end() <= q.start() < limit and q['tag'] is None
+                   for q in literals)
+
+    def eligible(mark, limit):
+        return not in_literal(mark) and not local_quote(mark, limit)
+
+    markers = list(SPEAKER_RE.finditer(text))
+    edits = []
+    # Outside detailed_description, no speaker marker can bind to a canonical
+    # H3 event. In a no-speech shot these are metadata, not vocal attributions.
+    for mark in markers:
+        if (mark.start() < start or mark.start() >= end) and eligible(mark, start if mark.start() < start else len(text)):
+            edits.append(mark)
+    previous = start
+    for event in events:
+        candidates = [m for m in markers if previous <= m.start() < event.start()]
+        if len(candidates) > 1:
+            last = candidates[-1]
+            # Never guess which of competing IDs in the same clause speaks.
+            if (_NONLEXICAL_SUBJECT_LEAD.search(text[previous:last.start()])
+                    and not in_literal(last)
+                    and not _NONLEXICAL_SENTENCE_BREAK.search(text[last.end():event.start()])):
+                for mark in candidates[:-1]:
+                    if (_NONLEXICAL_SENTENCE_BREAK.search(text[mark.end():last.start()])
+                            and eligible(mark, last.start())):
+                        edits.append(mark)
+        previous = event.end()
+    # With no events, every detail marker is in this trailing interval.
+    # Otherwise only markers after the last complete event are unbound.
+    for mark in markers:
+        if previous <= mark.start() < end and eligible(mark, end):
+            edits.append(mark)
+    for mark in reversed(sorted(edits, key=lambda m: m.start())):
+        left = mark.start()
+        # Drop the single redundant separator as well, without touching prose.
+        if left > 0 and text[left - 1] in ' \t':
+            left -= 1
+        text = text[:left] + text[mark.end():]
+    return text, len(edits)

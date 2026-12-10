@@ -129,6 +129,34 @@ def boundary_frame_index(spec: Dict[str, Any], role: Optional[str] = None) -> in
     return -1
 
 
+def narrative_boundary_frame_index(spec: Dict[str, Any], role: str) -> Optional[int]:
+    """Original timeline cut in delivered-file coordinates, not latent coordinates.
+
+    A missing tl_cut key is not the same as a stamped null (the clip edge).
+    Through-pins refer to another source file; pixel pins are unresolved here.
+    Fall back to the existing technical preview instead of guessing those cases.
+    """
+    if ('tl_cut' not in spec or spec.get('via') or
+            spec.get('source_kind') not in (None, 'clip')):
+        return None
+    source = spec.get('source') or {}
+    meta = source.get('meta') if isinstance(source, dict) else None
+    try:
+        delivered = int((meta or {}).get('delivered_frames', 0) or 0)
+        cut = spec['tl_cut']
+        if cut is None:
+            cut = 0 if role == 'target' else delivered
+        if isinstance(cut, bool) or (not isinstance(cut, (int, str))):
+            return None
+        cut = int(cut)
+    except (TypeError, ValueError, AttributeError):
+        return None
+    frame = cut if role == 'target' else cut - 1
+    if frame < 0 or delivered <= 0 or frame >= delivered:
+        return None
+    return frame
+
+
 def decode_frame(path: str, frame_index: int) -> Tuple[Image.Image, int]:
     import av
     wanted = int(frame_index)

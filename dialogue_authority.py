@@ -257,7 +257,7 @@ def bind_collective_dialogue(analysis, speech):
     persons = {}
     for item in analysis.get('subjects') or []:
         if (not isinstance(item, dict) or str(item.get('kind', '')).casefold() != 'person'
-                or not str(item.get('subject', '')).isdigit() or not item.get('source_pictures')):
+                or not str(item.get('subject', '')).isdigit() or not (item.get('source_pictures') or (item.get('character_id') and int(item['subject']) in allowed))):
             continue
         sid = int(item['subject'])
         if 'allowed_subjects' in refs and sid not in allowed:

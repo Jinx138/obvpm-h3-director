@@ -1,11 +1,16 @@
 {
   "missing_scene_memory": "[No inherited stable scene facts available.]",
-  "endpoint_header": "{label} STABLE SCENE FACTS (endpoint Subject numbers are historical, NOT current H3 labels):\n",
-  "start_frame_note": "LLM image #{ordinal} (after {picture_count} numbered Picture reference(s)) is the DIRECTOR-ONLY START continuity frame. It is physical truth for the inherited visible seam state and is NOT an H3 <Picture N> reference.",
-  "target_frame_note": "LLM image #{ordinal} (after {picture_count} numbered Picture reference(s)) is the DIRECTOR-ONLY TARGET continuity frame. It is physical truth for the required arrival state and is NOT an H3 <Picture N> reference.",
+  "endpoint_header": "{label} STABLE SCENE FACTS (endpoint Subject numbers are historical; identity, not evidence of presence):\n",
+  "start_frame_note": "LLM image #{ordinal} is the DIRECTOR-ONLY technical START pin preview, not an H3 Picture.",
+  "target_frame_note": "LLM image #{ordinal} is the DIRECTOR-ONLY technical TARGET pin preview, not an H3 Picture.",
   "missing_frame_note": "{role} continuity endpoint detected, but its boundary frame is unavailable.",
-  "endpoint_numbering_rule": "Endpoint Subject numbers are historical only; use current reference_contract for H3 Subject labels.",
+  "endpoint_numbering_rule": "Adjacent identities are not current cast instructions. Current reference_contract assigns Subject labels; unbound actors remain descriptive.",
   "reference_identity_rule": "POV/viewer/camera-holder semantics do not create a Subject; only reference-backed Subject labels are allowed.",
   "repair_errors": "VALIDATION ERRORS:",
-  "repair_warnings": "VALIDATION WARNINGS:"
+  "repair_warnings": "VALIDATION WARNINGS:",
+  "same_narrative_frame_note": "Also narrative {role} cut (frame {frame}).",
+  "narrative_frame_note": "LLM image #{ordinal} is the DIRECTOR-ONLY narrative {role} cut (frame {frame}), not an H3 Picture.",
+  "boundary_offset_note": "{role}: technical preview frame {technical}, narrative cut frame {narrative} (offset {offset}). Preserve adjacent action in the overlap; not an exact mask boundary.",
+  "mask_overlap_note": "{role}: {frames} native mask-free overlap frames; actual hold resolved by OBVPM.",
+  "missing_narrative_frame_note": "Narrative {role} cut could not be resolved separately; use technical preview conservatively."
 }

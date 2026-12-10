@@ -6,7 +6,7 @@ from .prompt_contracts import (
     _continuity_contract_text, _delivery_speech_lines, _composer_delivery_contract,
 )
 
-SKILL_VERSION = "0.6.6-creative-fidelity"
+SKILL_VERSION = "0.7.0-dev15d-continuity-budget"
 REPAIR_SYSTEM = _read("repair_system.txt")
 
 

@@ -1,0 +1,2789 @@
+{
+  "id": "d755ab32-7345-4a43-8b17-f79afa1a454d",
+  "revision": 0,
+  "last_node_id": 1736,
+  "last_link_id": 3294,
+  "nodes": [
+    {
+      "id": 1722,
+      "type": "MarkdownNote",
+      "pos": [
+        -1600,
+        7010
+      ],
+      "size": [
+        570,
+        1130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "H3 Director · Quick Start",
+      "properties": {},
+      "widgets_values": [
+        "# H3 Director\n### QUICK START · VANILLA H3\n\n---\n\n#### 01 — Prepare your references\nConnect your pictures directly to Context Prepare. To use visual RefMods, connect the native mods output directly and enable Use RefMods. Execute Prepare to load your references. Assign roles, purposes and retention using **Edit Pictures** and, when connected, **Edit RefMods**; execute Prepare again to refresh the previews and Reference Map.\n\nBranch the same source references to native H3. For Vanilla use the manual Context nodes; for OBVPM use the Bundle variants if desired. The Director does not apply native RefMods.\n\n#### 02 — Direct your shot\nDescribe what should happen in natural language. Specify exact dialogue in quotation marks. Select a Director Flavour if desired.\n\n#### 03 — Set the duration\nSet duration_seconds on Context Request Builder to match your intended H3 generation length.\n\n#### 04 — Press DIRECT\nSet up your two LLM sessions inside the Core (see its llama.cpp Quick setup note).\n\n- **Analyst:** Designs the shot.\n- **Composer:** Creates the structured H3 prompt.\n- **Validator:** Checks the result.\n\nConnect the **Recipe Prompt** output directly to native H3 before enabling automatic generation. In OBVPM keep the Recipe alone in its own `[restore]` group.\n\n#### 05 — Review or generate\n- **Auto-Approve ON:** A fresh PASS or WARNING can continue to generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** Review and use **Apply approved prompt to Recipe**. Then use native generation controls.\n\n---\n\n### Materialization\n\nControl which LLM passes are executed:\n\n- **Core OFF / Shot OFF:** Analyze and compose.\n- **Core ON / Shot OFF:** Recompose only.\n- **Shot ON:** Reuse the existing Recipe with Auto-Approve ON; otherwise no execution on DIRECT.\n\nOpen both gates explicitly to re-analyze. Use DIRECT with open gates, not the global Queue.\n\n### Manual editing\n\nWith the Shot Editor materialized, edit the **Recipe Prompt** to refine your shot without running the LLMs again. Use the native generation controls.\n\n### Continuity · OBVPM\n\nThe Director analyzes the visual boundary frames of neighbouring clips when extending, prepending or bridging a scene, when the relevant timeline pins are available and the Analyst runs.\n\n### Troubleshooting\n\n**Unexpected LLM execution?**\n\nDisconnect diagnostic Show Text and Preview nodes from the LLM branches. Additional output nodes may bypass materialization.\n\n---\n\n### Documentation & Tutorials\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director)\n\n[Director Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      ],
+      "widgets_values_named": {
+        "text": "# H3 Director\n### QUICK START · VANILLA H3\n\n---\n\n#### 01 — Prepare your references\nConnect your pictures directly to Context Prepare. To use visual RefMods, connect the native mods output directly and enable Use RefMods. Execute Prepare to load your references. Assign roles, purposes and retention using **Edit Pictures** and, when connected, **Edit RefMods**; execute Prepare again to refresh the previews and Reference Map.\n\nBranch the same source references to native H3. For Vanilla use the manual Context nodes; for OBVPM use the Bundle variants if desired. The Director does not apply native RefMods.\n\n#### 02 — Direct your shot\nDescribe what should happen in natural language. Specify exact dialogue in quotation marks. Select a Director Flavour if desired.\n\n#### 03 — Set the duration\nSet duration_seconds on Context Request Builder to match your intended H3 generation length.\n\n#### 04 — Press DIRECT\nSet up your two LLM sessions inside the Core (see its llama.cpp Quick setup note).\n\n- **Analyst:** Designs the shot.\n- **Composer:** Creates the structured H3 prompt.\n- **Validator:** Checks the result.\n\nConnect the **Recipe Prompt** output directly to native H3 before enabling automatic generation. In OBVPM keep the Recipe alone in its own `[restore]` group.\n\n#### 05 — Review or generate\n- **Auto-Approve ON:** A fresh PASS or WARNING can continue to generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** Review and use **Apply approved prompt to Recipe**. Then use native generation controls.\n\n---\n\n### Materialization\n\nControl which LLM passes are executed:\n\n- **Core OFF / Shot OFF:** Analyze and compose.\n- **Core ON / Shot OFF:** Recompose only.\n- **Shot ON:** Reuse the existing Recipe with Auto-Approve ON; otherwise no execution on DIRECT.\n\nOpen both gates explicitly to re-analyze. Use DIRECT with open gates, not the global Queue.\n\n### Manual editing\n\nWith the Shot Editor materialized, edit the **Recipe Prompt** to refine your shot without running the LLMs again. Use the native generation controls.\n\n### Continuity · OBVPM\n\nThe Director analyzes the visual boundary frames of neighbouring clips when extending, prepending or bridging a scene, when the relevant timeline pins are available and the Analyst runs.\n\n### Troubleshooting\n\n**Unexpected LLM execution?**\n\nDisconnect diagnostic Show Text and Preview nodes from the LLM branches. Additional output nodes may bypass materialization.\n\n---\n\n### Documentation & Tutorials\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director)\n\n[Director Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      },
+      "color": "#283944",
+      "bgcolor": "#19282f"
+    },
+    {
+      "id": 1723,
+      "type": "H3DirectorFlavour",
+      "pos": [
+        -970,
+        7080
+      ],
+      "size": [
+        480,
+        270
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "genre",
+          "name": "genre",
+          "type": "COMBO",
+          "widget": {
+            "name": "genre"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "directing_style",
+          "name": "directing_style",
+          "type": "COMBO",
+          "widget": {
+            "name": "directing_style"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "performance",
+          "name": "performance",
+          "type": "COMBO",
+          "widget": {
+            "name": "performance"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intimacy_tone",
+          "name": "intimacy_tone",
+          "type": "COMBO",
+          "widget": {
+            "name": "intimacy_tone"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "flavour_notes",
+          "name": "flavour_notes",
+          "type": "STRING",
+          "widget": {
+            "name": "flavour_notes"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "links": [
+            3282
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorFlavour"
+      },
+      "widgets_values": [
+        "auto",
+        "general",
+        "adaptive",
+        "adaptive",
+        ""
+      ],
+      "widgets_values_named": {
+        "genre": "auto",
+        "directing_style": "general",
+        "performance": "adaptive",
+        "intimacy_tone": "adaptive",
+        "flavour_notes": ""
+      }
+    },
+    {
+      "id": 1728,
+      "type": "H3DirectorContextRequestBuilderVanilla",
+      "pos": [
+        -430,
+        7080
+      ],
+      "size": [
+        460,
+        620
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "link": 3282
+        },
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "link": 3294
+        },
+        {
+          "localized_name": "audio_in",
+          "name": "audio_in",
+          "type": "AUDIO",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "localized_name": "video_in",
+          "name": "video_in",
+          "type": "VIDEO",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "direction"
+          }
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "system",
+          "name": "system",
+          "type": "STRING",
+          "links": [
+            3285
+          ]
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": [
+            3286
+          ]
+        },
+        {
+          "localized_name": "llm_images",
+          "name": "llm_images",
+          "shape": 6,
+          "type": "IMAGE",
+          "links": [
+            3287
+          ]
+        },
+        {
+          "localized_name": "director_context",
+          "name": "director_context",
+          "type": "STRING",
+          "links": [
+            3288
+          ]
+        },
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "continuity_info",
+          "name": "continuity_info",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorContextRequestBuilderVanilla"
+      },
+      "widgets_values": [
+        "",
+        5.2
+      ],
+      "widgets_values_named": {
+        "direction": "",
+        "duration_seconds": 5.2
+      }
+    },
+    {
+      "id": 1730,
+      "type": "f6c316be-9470-490b-ac6b-b5e1242e5880",
+      "pos": [
+        100,
+        7080
+      ],
+      "size": [
+        400,
+        440
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "system",
+          "type": "STRING",
+          "link": 3285
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 3286
+        },
+        {
+          "name": "llm_images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 3287
+        },
+        {
+          "name": "director_context",
+          "type": "STRING",
+          "link": 3288
+        }
+      ],
+      "outputs": [
+        {
+          "name": "current_direction",
+          "type": "STRING",
+          "links": [
+            3289
+          ]
+        },
+        {
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": [
+            3290
+          ]
+        },
+        {
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": [
+            3291
+          ]
+        },
+        {
+          "name": "validation",
+          "type": "STRING",
+          "links": [
+            3292
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "obvpm_director_core": true,
+        "previewExposures": []
+      }
+    },
+    {
+      "id": 1731,
+      "type": "H3DirectorShotState",
+      "pos": [
+        530,
+        7050
+      ],
+      "size": [
+        470,
+        820
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "link": 3289
+        },
+        {
+          "localized_name": "current_h3_prompt",
+          "name": "current_h3_prompt",
+          "type": "STRING",
+          "link": 3290
+        },
+        {
+          "localized_name": "current_analysis",
+          "name": "current_analysis",
+          "type": "STRING",
+          "link": 3291
+        },
+        {
+          "localized_name": "current_gen2_thinking",
+          "name": "current_gen2_thinking",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_gen2_raw_json",
+          "name": "current_gen2_raw_json",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_validation",
+          "name": "current_validation",
+          "shape": 7,
+          "type": "STRING",
+          "link": 3292
+        },
+        {
+          "localized_name": "materialized",
+          "name": "materialized",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "materialized"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_direction",
+          "name": "shot_direction",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_direction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_h3_prompt",
+          "name": "shot_h3_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_h3_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_analysis",
+          "name": "shot_analysis",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_analysis"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_thinking",
+          "name": "shot_gen2_thinking",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_thinking"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_raw_json",
+          "name": "shot_gen2_raw_json",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_raw_json"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_validation",
+          "name": "shot_validation",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_validation"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "h3_prompt",
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "analysis_json",
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_thinking",
+          "name": "gen2_thinking",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_raw_json",
+          "name": "gen2_raw_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "validation",
+          "name": "validation",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorShotState",
+        "director_state_schema": "obvpm.director.shot_state",
+        "director_state_schema_version": 1,
+        "director_auto_approve_v1": false
+      },
+      "widgets_values": [
+        false,
+        null,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "materialized": false,
+        "▶ DIRECT": null,
+        "shot_direction": "",
+        "shot_h3_prompt": "",
+        "shot_analysis": "",
+        "shot_gen2_thinking": "",
+        "shot_gen2_raw_json": "",
+        "shot_validation": "",
+        "View Saved Reference Map": null,
+        "Reset Director Context (clear saved state)": null,
+        "Apply approved prompt to Recipe": null,
+        "View saved Gen #2 Thinking": null,
+        "View saved Gen #2 Raw JSON": null,
+        "View / Copy Director Debug Report": null
+      }
+    },
+    {
+      "id": 1732,
+      "type": "H3DirectorRecipePrompt",
+      "pos": [
+        1060,
+        7060
+      ],
+      "size": [
+        480,
+        760
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "prompt_text",
+          "name": "prompt_text",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorRecipePrompt"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "prompt_text": ""
+      }
+    },
+    {
+      "id": 1735,
+      "type": "H3DirectorContextPrepare",
+      "pos": [
+        -960,
+        7470
+      ],
+      "size": [
+        320,
+        404
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "mods",
+          "name": "mods",
+          "shape": 7,
+          "type": "H3_REF_MODS",
+          "link": null
+        },
+        {
+          "localized_name": "prompt_hint",
+          "name": "prompt_hint",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "label": "picture_1",
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_2",
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_3",
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_4",
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_5",
+          "localized_name": "picture_5",
+          "name": "picture_5",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_6",
+          "localized_name": "picture_6",
+          "name": "picture_6",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_7",
+          "localized_name": "picture_7",
+          "name": "picture_7",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_8",
+          "localized_name": "picture_8",
+          "name": "picture_8",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "picture_9",
+          "localized_name": "picture_9",
+          "name": "picture_9",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "h3_ref_images",
+          "localized_name": "h3_ref_images",
+          "name": "ref_images_bundle",
+          "shape": 7,
+          "type": "OBVPM_BUNDLE",
+          "link": null
+        },
+        {
+          "localized_name": "use_refmods",
+          "name": "use_refmods",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "use_refmods"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "editor_state",
+          "name": "editor_state",
+          "type": "STRING",
+          "widget": {
+            "name": "editor_state"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "links": [
+            3294
+          ]
+        },
+        {
+          "localized_name": "status",
+          "name": "status",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "ver": "0.7.0",
+        "Node name for S&R": "H3DirectorContextPrepare",
+        "cnr_id": "h3-obvpm-director"
+      },
+      "widgets_values": [
+        false,
+        "{\"_picture_schema\":2}",
+        "EDITED · Execute node to refresh",
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "use_refmods": false,
+        "editor_state": "{\"_picture_schema\":2}",
+        "Context Status": "EDITED · Execute node to refresh",
+        "Edit Pictures": null,
+        "Edit RefMods": null,
+        "View Reference Map": null
+      }
+    }
+  ],
+  "links": [
+    [
+      3282,
+      1723,
+      0,
+      1728,
+      0,
+      "DIRECTOR_FLAVOUR"
+    ],
+    [
+      3285,
+      1728,
+      0,
+      1730,
+      0,
+      "STRING"
+    ],
+    [
+      3286,
+      1728,
+      1,
+      1730,
+      1,
+      "STRING"
+    ],
+    [
+      3287,
+      1728,
+      2,
+      1730,
+      2,
+      "IMAGE"
+    ],
+    [
+      3288,
+      1728,
+      3,
+      1730,
+      3,
+      "STRING"
+    ],
+    [
+      3289,
+      1730,
+      0,
+      1731,
+      0,
+      "STRING"
+    ],
+    [
+      3290,
+      1730,
+      1,
+      1731,
+      1,
+      "STRING"
+    ],
+    [
+      3291,
+      1730,
+      2,
+      1731,
+      2,
+      "STRING"
+    ],
+    [
+      3292,
+      1730,
+      3,
+      1731,
+      5,
+      "STRING"
+    ],
+    [
+      3294,
+      1735,
+      0,
+      1728,
+      1,
+      "H3_DIRECTOR_REFERENCE_CONTEXT"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 46,
+      "title": "Director Engine",
+      "bounding": [
+        80,
+        6980,
+        930,
+        1010
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 47,
+      "title": "Director Inputs [restore]",
+      "bounding": [
+        -1000,
+        6980,
+        1060,
+        1160
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 48,
+      "title": "Director Prompt [restore]",
+      "bounding": [
+        1040,
+        6980,
+        520,
+        840
+      ],
+      "color": "#2f8459",
+      "flags": {}
+    }
+  ],
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "f6c316be-9470-490b-ac6b-b5e1242e5880",
+        "version": 1,
+        "state": {
+          "lastGroupId": 48,
+          "lastNodeId": 1736,
+          "lastLinkId": 3294,
+          "lastRerouteId": 391
+        },
+        "revision": 0,
+        "config": {},
+        "name": "H3 Director Core (obvpm)",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -250,
+            30,
+            139.8000030517578,
+            128
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            2990,
+            30,
+            144.0250015258789,
+            128
+          ]
+        },
+        "inputs": [
+          {
+            "id": "967e6807-1ff1-5695-bdc6-2527f7e58f0e",
+            "name": "system",
+            "type": "STRING",
+            "linkIds": [
+              30
+            ],
+            "pos": [
+              -134.1999969482422,
+              54
+            ]
+          },
+          {
+            "id": "8251784f-1ba1-5756-a7f6-84a46db0a2b1",
+            "name": "prompt",
+            "type": "STRING",
+            "linkIds": [
+              31
+            ],
+            "pos": [
+              -134.1999969482422,
+              74
+            ]
+          },
+          {
+            "id": "8c924afc-7366-5859-bc57-44c2f3295336",
+            "name": "llm_images",
+            "type": "IMAGE",
+            "linkIds": [
+              35
+            ],
+            "pos": [
+              -134.1999969482422,
+              94
+            ]
+          },
+          {
+            "id": "b6c01d98-a3f7-5a62-81ff-25cfe5c6acc1",
+            "name": "director_context",
+            "type": "STRING",
+            "linkIds": [
+              29
+            ],
+            "pos": [
+              -134.1999969482422,
+              114
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "77c250eb-b1e6-55be-97ed-6caf6a9f1d1c",
+            "name": "current_direction",
+            "type": "STRING",
+            "linkIds": [
+              32
+            ],
+            "pos": [
+              3014,
+              54
+            ]
+          },
+          {
+            "id": "76edccdf-8c9c-5954-a6eb-96a5e222525a",
+            "name": "h3_prompt",
+            "type": "STRING",
+            "linkIds": [
+              33
+            ],
+            "pos": [
+              3014,
+              74
+            ]
+          },
+          {
+            "id": "a545fb7b-b5c8-5049-9dee-b349d1ce2587",
+            "name": "analysis_json",
+            "type": "STRING",
+            "linkIds": [
+              34
+            ],
+            "pos": [
+              3014,
+              94
+            ]
+          },
+          {
+            "id": "97262f19-7f39-5bfc-b773-4d019a0c42eb",
+            "name": "validation",
+            "type": "STRING",
+            "linkIds": [
+              38
+            ],
+            "pos": [
+              3014,
+              114
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 2,
+            "type": "LlamaCppMtmd_Generate",
+            "pos": [
+              770,
+              0
+            ],
+            "size": [
+              340,
+              470
+            ],
+            "flags": {},
+            "order": 8,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "session",
+                "name": "session",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION",
+                "link": 39
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "shape": 7,
+                "type": "IMAGE",
+                "link": 35
+              },
+              {
+                "localized_name": "audio",
+                "name": "audio",
+                "shape": 7,
+                "type": "AUDIO",
+                "link": null
+              },
+              {
+                "localized_name": "video",
+                "name": "video",
+                "shape": 7,
+                "type": "VIDEO",
+                "link": null
+              },
+              {
+                "localized_name": "model_profile",
+                "name": "model_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "link": null
+              },
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "widget": {
+                  "name": "system"
+                },
+                "link": 3264
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "widget": {
+                  "name": "prompt"
+                },
+                "link": 5
+              },
+              {
+                "localized_name": "max_tokens",
+                "name": "max_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "max_tokens"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "stop",
+                "name": "stop",
+                "type": "STRING",
+                "widget": {
+                  "name": "stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "video_with_audio",
+                "name": "video_with_audio",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "video_with_audio"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "session_unload",
+                "name": "session_unload",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "session_unload"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  6
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "metrics",
+                "name": "metrics",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "media_diagnostics",
+                "name": "media_diagnostics",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MEDIA_DIAGNOSTICS",
+                "links": []
+              }
+            ],
+            "title": "[llama.cpp] Generate #1",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_Generate"
+            },
+            "widgets_values": [
+              "",
+              "",
+              4096,
+              42,
+              "fixed",
+              "",
+              false,
+              true
+            ],
+            "widgets_values_named": {
+              "system": "",
+              "prompt": "",
+              "max_tokens": 4096,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "stop": "",
+              "video_with_audio": false,
+              "session_unload": true
+            }
+          },
+          {
+            "id": 3,
+            "type": "H3DirectorAnalysisSnapshot",
+            "pos": [
+              1160,
+              0
+            ],
+            "size": [
+              370,
+              610
+            ],
+            "flags": {},
+            "order": 9,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 6
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 29
+              },
+              {
+                "localized_name": "materialized",
+                "name": "materialized",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "materialized"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_raw_analysis",
+                "name": "snapshot_raw_analysis",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_raw_analysis"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_director_context",
+                "name": "snapshot_director_context",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_director_context"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "links": [
+                  15
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  16
+                ]
+              },
+              {
+                "localized_name": "snapshot_status",
+                "name": "snapshot_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorAnalysisSnapshot"
+            },
+            "widgets_values": [
+              false,
+              "",
+              "",
+              null
+            ],
+            "widgets_values_named": {
+              "materialized": false,
+              "snapshot_raw_analysis": "",
+              "snapshot_director_context": "",
+              "Reset Director Context (clear saved state)": null
+            }
+          },
+          {
+            "id": 4,
+            "type": "LlamaCppMtmd_ModelProfile",
+            "pos": [
+              20,
+              0
+            ],
+            "size": [
+              330,
+              280
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "profile",
+                "name": "profile",
+                "type": "COMBO",
+                "widget": {
+                  "name": "profile"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_p",
+                "name": "top_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_k",
+                "name": "top_k",
+                "type": "INT",
+                "widget": {
+                  "name": "top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "min_p",
+                "name": "min_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_penalty",
+                "name": "repeat_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "presence_penalty",
+                "name": "presence_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "presence_penalty"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "model profile",
+                "name": "model profile",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "links": [
+                  1
+                ]
+              }
+            ],
+            "title": "#1 [llama.cpp] Model Profile",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_ModelProfile"
+            },
+            "widgets_values": [
+              "Gemma 4 Vision",
+              0.45,
+              0.9,
+              20,
+              0,
+              1,
+              0
+            ],
+            "widgets_values_named": {
+              "profile": "Gemma 4 Vision",
+              "temperature": 0.45,
+              "top_p": 0.9,
+              "top_k": 20,
+              "min_p": 0,
+              "repeat_penalty": 1,
+              "presence_penalty": 0
+            }
+          },
+          {
+            "id": 5,
+            "type": "LlamaCppMtmd_HardwareRuntimeProfile",
+            "pos": [
+              20,
+              320
+            ],
+            "size": [
+              290,
+              230
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 1,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "gpu_layers",
+                "name": "gpu_layers",
+                "type": "COMBO",
+                "widget": {
+                  "name": "gpu_layers"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "K cache type",
+                "name": "type_k",
+                "type": "COMBO",
+                "widget": {
+                  "name": "type_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "V cache type",
+                "name": "type_v",
+                "type": "COMBO",
+                "widget": {
+                  "name": "type_v"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "main_gpu",
+                "name": "main_gpu",
+                "type": "INT",
+                "widget": {
+                  "name": "main_gpu"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_threads",
+                "name": "n_threads",
+                "type": "INT",
+                "widget": {
+                  "name": "n_threads"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "flash_attention",
+                "name": "flash_attention",
+                "type": "COMBO",
+                "widget": {
+                  "name": "flash_attention"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use_mmap",
+                "name": "use_mmap",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_mmap"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "hardware profile",
+                "name": "hardware profile",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_HARDWARE_RUNTIME_PROFILE",
+                "links": [
+                  2,
+                  9
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_HardwareRuntimeProfile"
+            },
+            "widgets_values": [
+              "all",
+              "FP16",
+              "FP16",
+              0,
+              0,
+              "auto",
+              true
+            ],
+            "widgets_values_named": {
+              "gpu_layers": "all",
+              "type_k": "FP16",
+              "type_v": "FP16",
+              "main_gpu": 0,
+              "n_threads": 0,
+              "flash_attention": "auto",
+              "use_mmap": true
+            }
+          },
+          {
+            "id": 6,
+            "type": "LlamaCppMtmd_Generate",
+            "pos": [
+              2190,
+              0
+            ],
+            "size": [
+              340,
+              470
+            ],
+            "flags": {},
+            "order": 10,
+            "mode": 0,
+            "showAdvanced": false,
+            "inputs": [
+              {
+                "localized_name": "session",
+                "name": "session",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION",
+                "link": 40
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "shape": 7,
+                "type": "IMAGE",
+                "link": null
+              },
+              {
+                "localized_name": "audio",
+                "name": "audio",
+                "shape": 7,
+                "type": "AUDIO",
+                "link": null
+              },
+              {
+                "localized_name": "video",
+                "name": "video",
+                "shape": 7,
+                "type": "VIDEO",
+                "link": null
+              },
+              {
+                "localized_name": "model_profile",
+                "name": "model_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "link": null
+              },
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "widget": {
+                  "name": "system"
+                },
+                "link": 10
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "widget": {
+                  "name": "prompt"
+                },
+                "link": 11
+              },
+              {
+                "localized_name": "max_tokens",
+                "name": "max_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "max_tokens"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "stop",
+                "name": "stop",
+                "type": "STRING",
+                "widget": {
+                  "name": "stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "video_with_audio",
+                "name": "video_with_audio",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "video_with_audio"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "session_unload",
+                "name": "session_unload",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "session_unload"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  3263
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "metrics",
+                "name": "metrics",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "media_diagnostics",
+                "name": "media_diagnostics",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MEDIA_DIAGNOSTICS",
+                "links": []
+              }
+            ],
+            "title": "[llama.cpp] Generate #2",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_Generate"
+            },
+            "widgets_values": [
+              "",
+              "",
+              2048,
+              42,
+              "fixed",
+              "",
+              false,
+              true
+            ],
+            "widgets_values_named": {
+              "system": "",
+              "prompt": "",
+              "max_tokens": 2048,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "stop": "",
+              "video_with_audio": false,
+              "session_unload": true
+            }
+          },
+          {
+            "id": 7,
+            "type": "LlamaCppMtmd_ModelProfile",
+            "pos": [
+              1420,
+              680
+            ],
+            "size": [
+              330,
+              280
+            ],
+            "flags": {},
+            "order": 2,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "profile",
+                "name": "profile",
+                "type": "COMBO",
+                "widget": {
+                  "name": "profile"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_p",
+                "name": "top_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_k",
+                "name": "top_k",
+                "type": "INT",
+                "widget": {
+                  "name": "top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "min_p",
+                "name": "min_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_penalty",
+                "name": "repeat_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "presence_penalty",
+                "name": "presence_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "presence_penalty"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "model profile",
+                "name": "model profile",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "links": [
+                  8
+                ]
+              }
+            ],
+            "title": "#2 [llama.cpp] Model Profile",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_ModelProfile"
+            },
+            "widgets_values": [
+              "Gemma 4",
+              0.5,
+              0.95,
+              20,
+              0,
+              1,
+              0
+            ],
+            "widgets_values_named": {
+              "profile": "Gemma 4",
+              "temperature": 0.5,
+              "top_p": 0.95,
+              "top_k": 20,
+              "min_p": 0,
+              "repeat_penalty": 1,
+              "presence_penalty": 0
+            }
+          },
+          {
+            "id": 8,
+            "type": "H3DirectorResponseValidator",
+            "pos": [
+              2580,
+              0
+            ],
+            "size": [
+              310,
+              180
+            ],
+            "flags": {},
+            "order": 11,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_response",
+                "name": "raw_response",
+                "type": "STRING",
+                "link": 3263
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "link": 13
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 14
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "current_direction",
+                "name": "current_direction",
+                "type": "STRING",
+                "links": [
+                  32
+                ]
+              },
+              {
+                "localized_name": "h3_prompt",
+                "name": "h3_prompt",
+                "type": "STRING",
+                "links": [
+                  33
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  34
+                ]
+              },
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  28
+                ]
+              },
+              {
+                "localized_name": "continuity_info",
+                "name": "continuity_info",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_system",
+                "name": "repair_system",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_prompt",
+                "name": "repair_prompt",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorResponseValidator"
+            }
+          },
+          {
+            "id": 9,
+            "type": "H3DirectorAnalysisCompose",
+            "pos": [
+              1580,
+              0
+            ],
+            "size": [
+              320,
+              140
+            ],
+            "flags": {},
+            "order": 12,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 15
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 16
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  10
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  11
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  13
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  14
+                ]
+              },
+              {
+                "localized_name": "analysis_status",
+                "name": "analysis_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorAnalysisCompose"
+            },
+            "widgets_values": [
+              ""
+            ],
+            "widgets_values_named": {
+              "director_reference_status": ""
+            }
+          },
+          {
+            "id": 10,
+            "type": "H3DirectorVRAMHandoff",
+            "pos": [
+              400,
+              350
+            ],
+            "size": [
+              280,
+              130
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 13,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "link": 30
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "link": 31
+              },
+              {
+                "localized_name": "enabled",
+                "name": "enabled",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "enabled"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  3264
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  5
+                ]
+              },
+              {
+                "localized_name": "diagnostics",
+                "name": "diagnostics",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorVRAMHandoff"
+            },
+            "widgets_values": [
+              true
+            ],
+            "widgets_values_named": {
+              "enabled": true
+            }
+          },
+          {
+            "id": 13,
+            "type": "LlamaCppMtmd_PrefillProfile",
+            "pos": [
+              20,
+              640
+            ],
+            "size": [
+              330,
+              230
+            ],
+            "flags": {},
+            "order": 3,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "profile",
+                "name": "profile",
+                "type": "COMBO",
+                "widget": {
+                  "name": "profile"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_batch",
+                "name": "n_batch",
+                "type": "INT",
+                "widget": {
+                  "name": "n_batch"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_ubatch",
+                "name": "n_ubatch",
+                "type": "INT",
+                "widget": {
+                  "name": "n_ubatch"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "image_min_tokens",
+                "name": "image_min_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "image_min_tokens"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "image_max_tokens",
+                "name": "image_max_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "image_max_tokens"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "prefill_profile",
+                "name": "prefill_profile",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE",
+                "links": [
+                  22
+                ]
+              }
+            ],
+            "title": "#1 [llama.cpp] Prefill Profile",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_PrefillProfile"
+            },
+            "widgets_values": [
+              "Gemma4 High",
+              1024,
+              0,
+              0,
+              0
+            ],
+            "widgets_values_named": {
+              "profile": "Gemma4 High",
+              "n_batch": 1024,
+              "n_ubatch": 0,
+              "image_min_tokens": 0,
+              "image_max_tokens": 0
+            }
+          },
+          {
+            "id": 16,
+            "type": "H3DirectorStatus",
+            "pos": [
+              2580,
+              300
+            ],
+            "size": [
+              350,
+              390
+            ],
+            "flags": {},
+            "order": 14,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "link": 28
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  38
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.0",
+              "Node name for S&R": "H3DirectorStatus"
+            },
+            "widgets_values": [
+              "IDLE · DIRECT / analysis pending",
+              null,
+              null
+            ],
+            "widgets_values_named": {
+              "Status": "IDLE · DIRECT / analysis pending",
+              "View validation report": null,
+              "View Pass #1 Direction": null
+            }
+          },
+          {
+            "id": 17,
+            "type": "LlamaCppMtmd_PrefillProfile",
+            "pos": [
+              1790,
+              680
+            ],
+            "size": [
+              330,
+              230
+            ],
+            "flags": {},
+            "order": 4,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "profile",
+                "name": "profile",
+                "type": "COMBO",
+                "widget": {
+                  "name": "profile"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_batch",
+                "name": "n_batch",
+                "type": "INT",
+                "widget": {
+                  "name": "n_batch"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_ubatch",
+                "name": "n_ubatch",
+                "type": "INT",
+                "widget": {
+                  "name": "n_ubatch"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "image_min_tokens",
+                "name": "image_min_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "image_min_tokens"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "image_max_tokens",
+                "name": "image_max_tokens",
+                "type": "INT",
+                "widget": {
+                  "name": "image_max_tokens"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "prefill_profile",
+                "name": "prefill_profile",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE",
+                "links": [
+                  23
+                ]
+              }
+            ],
+            "title": "#2 [llama.cpp] Prefill Profile",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_PrefillProfile"
+            },
+            "widgets_values": [
+              "Gemma4 High",
+              1024,
+              0,
+              0,
+              0
+            ],
+            "widgets_values_named": {
+              "profile": "Gemma4 High",
+              "n_batch": 1024,
+              "n_ubatch": 0,
+              "image_min_tokens": 0,
+              "image_max_tokens": 0
+            }
+          },
+          {
+            "id": 18,
+            "type": "MarkdownNote",
+            "pos": [
+              390,
+              -490
+            ],
+            "size": [
+              780,
+              450
+            ],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [],
+            "title": "llama.cpp · Quick setup",
+            "properties": {},
+            "widgets_values": [
+              "## llama.cpp · Quick setup\n1. Install [ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) separately; follow its runtime/GPU setup instructions.\n2. Download compatible GGUF models (e.g. [mradermacher on Hugging Face](https://huggingface.co/mradermacher/models)). Put them in `ComfyUI/models/LLM/` or a configured LLM path. Refresh/restart.\n3. **Gen #1 (vision):** select the GGUF and its matching `mmproj` in Create Native Session. Start with `n_ctx=8192`; increase only if the complete request needs more context and fits in memory.\n4. **Gen #2 (text):** select its own GGUF in Create Native Session; `mmproj=[none]`. Choose the correct model profile for EACH pass (e.g. Gemma 4 vs Qwen non-thinking). Use non-thinking where supported for clean Director outputs.\n5. **Prefill:** separate profiles; start with `n_batch=1024`, reduce to 512 if needed. Leave image token limits and `n_ubatch` at 0 (automatic/default); Director already scales vision inputs. Hardware profile: adjust GPU layers and KV cache to your available memory, not just GGUF size.\n\n[llama.cpp multimodal documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/mtmd/README.md) · [Nodepack setup & troubleshooting](https://github.com/craftingmod/ComfyUI-llama-multimodal)\n\nModel, quantization, context, image count and GPU memory all matter. Start conservatively; these are starting points, not universal requirements.\n\n**Native Sessions:** install the supported multimodal llama-cpp-python fork in ComfyUI’s environment (see nodepack instructions). Keep `session_unload` enabled on both Generate nodes."
+            ],
+            "widgets_values_named": {
+              "text": "## llama.cpp · Quick setup\n1. Install [ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) separately; follow its runtime/GPU setup instructions.\n2. Download compatible GGUF models (e.g. [mradermacher on Hugging Face](https://huggingface.co/mradermacher/models)). Put them in `ComfyUI/models/LLM/` or a configured LLM path. Refresh/restart.\n3. **Gen #1 (vision):** select the GGUF and its matching `mmproj` in Create Native Session. Start with `n_ctx=8192`; increase only if the complete request needs more context and fits in memory.\n4. **Gen #2 (text):** select its own GGUF in Create Native Session; `mmproj=[none]`. Choose the correct model profile for EACH pass (e.g. Gemma 4 vs Qwen non-thinking). Use non-thinking where supported for clean Director outputs.\n5. **Prefill:** separate profiles; start with `n_batch=1024`, reduce to 512 if needed. Leave image token limits and `n_ubatch` at 0 (automatic/default); Director already scales vision inputs. Hardware profile: adjust GPU layers and KV cache to your available memory, not just GGUF size.\n\n[llama.cpp multimodal documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/mtmd/README.md) · [Nodepack setup & troubleshooting](https://github.com/craftingmod/ComfyUI-llama-multimodal)\n\nModel, quantization, context, image count and GPU memory all matter. Start conservatively; these are starting points, not universal requirements.\n\n**Native Sessions:** install the supported multimodal llama-cpp-python fork in ComfyUI’s environment (see nodepack instructions). Keep `session_unload` enabled on both Generate nodes."
+            },
+            "color": "#283944",
+            "bgcolor": "#19282f"
+          },
+          {
+            "id": 19,
+            "type": "LlamaCppMtmd_CreateSession",
+            "pos": [
+              390,
+              0
+            ],
+            "size": [
+              340,
+              300
+            ],
+            "flags": {},
+            "order": 6,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "model_profile",
+                "name": "model_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "link": 1
+              },
+              {
+                "localized_name": "custom_chat_template",
+                "name": "custom_chat_template",
+                "shape": 7,
+                "type": "STRING",
+                "link": null
+              },
+              {
+                "localized_name": "hardware_profile",
+                "name": "hardware_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_HARDWARE_RUNTIME_PROFILE",
+                "link": 2
+              },
+              {
+                "localized_name": "reasoning",
+                "name": "reasoning",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_REASONING_CONFIG",
+                "link": null
+              },
+              {
+                "localized_name": "speculative",
+                "name": "speculative",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SPECULATIVE_CONFIG",
+                "link": null
+              },
+              {
+                "localized_name": "prefill_profile",
+                "name": "prefill_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE",
+                "link": 22
+              },
+              {
+                "localized_name": "model_path",
+                "name": "model_path",
+                "type": "COMBO",
+                "widget": {
+                  "name": "model_path"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "mmproj_path",
+                "name": "mmproj_path",
+                "type": "COMBO",
+                "widget": {
+                  "name": "mmproj_path"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "custom_handler",
+                "name": "custom_handler",
+                "type": "COMBO",
+                "widget": {
+                  "name": "custom_handler"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_ctx",
+                "name": "n_ctx",
+                "type": "INT",
+                "widget": {
+                  "name": "n_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "verbose",
+                "name": "verbose",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "verbose"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "session",
+                "name": "session",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION",
+                "links": [
+                  39
+                ]
+              }
+            ],
+            "title": "#1 [llama.cpp] Create Native Session",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_CreateSession"
+            },
+            "widgets_values": [
+              "",
+              "[none]",
+              "auto",
+              8192,
+              false
+            ],
+            "widgets_values_named": {
+              "model_path": "",
+              "mmproj_path": "[none]",
+              "custom_handler": "auto",
+              "n_ctx": 8192,
+              "verbose": false
+            }
+          },
+          {
+            "id": 20,
+            "type": "LlamaCppMtmd_CreateSession",
+            "pos": [
+              1790,
+              250
+            ],
+            "size": [
+              340,
+              300
+            ],
+            "flags": {},
+            "order": 7,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "model_profile",
+                "name": "model_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE",
+                "link": 8
+              },
+              {
+                "localized_name": "custom_chat_template",
+                "name": "custom_chat_template",
+                "shape": 7,
+                "type": "STRING",
+                "link": null
+              },
+              {
+                "localized_name": "hardware_profile",
+                "name": "hardware_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_HARDWARE_RUNTIME_PROFILE",
+                "link": 9
+              },
+              {
+                "localized_name": "reasoning",
+                "name": "reasoning",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_REASONING_CONFIG",
+                "link": null
+              },
+              {
+                "localized_name": "speculative",
+                "name": "speculative",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SPECULATIVE_CONFIG",
+                "link": null
+              },
+              {
+                "localized_name": "prefill_profile",
+                "name": "prefill_profile",
+                "shape": 7,
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE",
+                "link": 23
+              },
+              {
+                "localized_name": "model_path",
+                "name": "model_path",
+                "type": "COMBO",
+                "widget": {
+                  "name": "model_path"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "mmproj_path",
+                "name": "mmproj_path",
+                "type": "COMBO",
+                "widget": {
+                  "name": "mmproj_path"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "custom_handler",
+                "name": "custom_handler",
+                "type": "COMBO",
+                "widget": {
+                  "name": "custom_handler"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "n_ctx",
+                "name": "n_ctx",
+                "type": "INT",
+                "widget": {
+                  "name": "n_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "verbose",
+                "name": "verbose",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "verbose"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "session",
+                "name": "session",
+                "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION",
+                "links": [
+                  40
+                ]
+              }
+            ],
+            "title": "#2 [llama.cpp] Create Native Session",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "LlamaCppMtmd_CreateSession"
+            },
+            "widgets_values": [
+              "",
+              "[none]",
+              "auto",
+              8192,
+              false
+            ],
+            "widgets_values_named": {
+              "model_path": "",
+              "mmproj_path": "[none]",
+              "custom_handler": "auto",
+              "n_ctx": 8192,
+              "verbose": false
+            }
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 6,
+            "origin_id": 2,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 29,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 3,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 3263,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": 8,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 13,
+            "origin_id": 9,
+            "origin_slot": 2,
+            "target_id": 8,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 14,
+            "origin_id": 9,
+            "origin_slot": 3,
+            "target_id": 8,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 15,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 9,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 16,
+            "origin_id": 3,
+            "origin_slot": 1,
+            "target_id": 9,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 30,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 10,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 31,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 10,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 32,
+            "origin_id": 8,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 33,
+            "origin_id": 8,
+            "origin_slot": 1,
+            "target_id": -20,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 34,
+            "origin_id": 8,
+            "origin_slot": 2,
+            "target_id": -20,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 1,
+            "origin_id": 4,
+            "origin_slot": 0,
+            "target_id": 19,
+            "target_slot": 0,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE"
+          },
+          {
+            "id": 22,
+            "origin_id": 13,
+            "origin_slot": 0,
+            "target_id": 19,
+            "target_slot": 5,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE"
+          },
+          {
+            "id": 2,
+            "origin_id": 5,
+            "origin_slot": 0,
+            "target_id": 19,
+            "target_slot": 2,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_HARDWARE_RUNTIME_PROFILE"
+          },
+          {
+            "id": 35,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 2,
+            "target_slot": 1,
+            "type": "IMAGE"
+          },
+          {
+            "id": 3264,
+            "origin_id": 10,
+            "origin_slot": 0,
+            "target_id": 2,
+            "target_slot": 5,
+            "type": "STRING"
+          },
+          {
+            "id": 5,
+            "origin_id": 10,
+            "origin_slot": 1,
+            "target_id": 2,
+            "target_slot": 6,
+            "type": "STRING"
+          },
+          {
+            "id": 8,
+            "origin_id": 7,
+            "origin_slot": 0,
+            "target_id": 20,
+            "target_slot": 0,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_MODEL_PROFILE"
+          },
+          {
+            "id": 23,
+            "origin_id": 17,
+            "origin_slot": 0,
+            "target_id": 20,
+            "target_slot": 5,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_PREFILL_PROFILE"
+          },
+          {
+            "id": 9,
+            "origin_id": 5,
+            "origin_slot": 0,
+            "target_id": 20,
+            "target_slot": 2,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_HARDWARE_RUNTIME_PROFILE"
+          },
+          {
+            "id": 10,
+            "origin_id": 9,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 5,
+            "type": "STRING"
+          },
+          {
+            "id": 11,
+            "origin_id": 9,
+            "origin_slot": 1,
+            "target_id": 6,
+            "target_slot": 6,
+            "type": "STRING"
+          },
+          {
+            "id": 38,
+            "origin_id": 16,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 28,
+            "origin_id": 8,
+            "origin_slot": 3,
+            "target_id": 16,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 39,
+            "origin_id": 19,
+            "origin_slot": 0,
+            "target_id": 2,
+            "target_slot": 0,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION"
+          },
+          {
+            "id": 40,
+            "origin_id": 20,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 0,
+            "type": "OLLAMA_IMAGE_LIST_LLAMA_CPP_SESSION"
+          }
+        ],
+        "extra": {
+          "pixaromaGroups": []
+        }
+      }
+    ]
+  },
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.652358465459225,
+      "offset": [
+        1529.0997489118404,
+        -6902.5741261627
+      ]
+    }
+  },
+  "version": 0.4
+}

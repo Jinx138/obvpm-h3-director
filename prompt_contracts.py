@@ -85,8 +85,8 @@ def _continuity_contract_text(continuity_context, picture_slots=None) -> str:
             "environment_subjects": env_subjects,
             "picture_roles": inherited_roles,
         }
-        from .reference_bindings import endpoint_scene_facts
-        blocks.append(render_message('shared', 'endpoint_header', label=label) + json.dumps(endpoint_scene_facts(safe), ensure_ascii=False, indent=2))
+        from .reference_bindings import endpoint_prompt_facts
+        blocks.append(render_message('shared', 'endpoint_header', label=label) + json.dumps(endpoint_prompt_facts(safe, available), ensure_ascii=False, separators=(",", ":")))
     return "\n\n".join(blocks) if blocks else render_message('shared', 'missing_scene_memory')
 
 

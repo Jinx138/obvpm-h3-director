@@ -1,4 +1,394 @@
+// H3-DIRECTOR-CONTEXT-DEV07
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
+
+// H3-DIRECTOR-OBVPM-COMPAT-DEV13. Frontend only. Native queue/hunting unchanged.
+// A native full queue serializes the Recipe literal before execution. Prepare
+// the prompt in a targeted job, await its exact success, then queue normally.
+const AUTO_APPROVE_KEY = "director_auto_approve_v1";
+let directorOneRun = null;
+
+function autoApproveEnabled(editor) {
+    return editor?.properties?.[AUTO_APPROVE_KEY] !== false;
+}
+function gatePlan(editor) {
+    const snapshots=directorReachable(editor,true).filter(isAnalysisSnapshotNode);
+    const frozen=isFrozen(editor), approve=autoApproveEnabled(editor);
+    if (frozen) return approve ? "Generate with Recipe" : "Frozen · no execution";
+    if (snapshots.length!==1) return "Check Analysis Snapshot connection";
+    const action=isFrozen(snapshots[0]) ? "Recompose" : "Analyze + Compose";
+    return action+(approve?" + Generate":"");
+}
+function planKey(editor) {
+    const snapshots=directorReachable(editor,true).filter(isAnalysisSnapshotNode);
+    return JSON.stringify([isFrozen(editor),autoApproveEnabled(editor),snapshots.map(n=>[n.id,isFrozen(n)])]);
+}
+function oneRunStatusColor(text) {
+    if (/^Stopped\b/i.test(text) || /\b(?:FAIL|failed|error|interrupted)\b/i.test(text)) return "#ff7777";
+    if (/^Warning\b|\bunknown\b|^Auto-Approve skipped/i.test(text)) return "#e4be69";
+    if (/^(Running|Queued|Generating)\b/i.test(text)) return "#80baff";
+    if (/^(Done|Auto-Approved)\b/i.test(text)) return "#8cce96";
+    return "";
+}
+function oneRunStatus(editor, text) {
+    const w=widgetOf(editor,"Status");
+    if (w) {
+        // Native text widget: do not introduce a second flexible DOM grid row.
+        const symbol = {"#ff7777":"🔴", "#e4be69":"🟡", "#80baff":"🔵", "#8cce96":"🟢"}[oneRunStatusColor(text)] ?? "";
+        w.value = symbol ? `${symbol} ${text}` : text;
+        editor?.setDirtyCanvas?.(true,true);
+        app.graph?.setDirtyCanvas?.(true,true);
+    }
+    editor.__directorPlanKey=planKey(editor);
+    console.info(`[OBVPM Director] ${text}`);
+}
+function syncExecutionPlan(editor,force=false) {
+    if (!widgetOf(editor,"Status") || editor.__directorQueuePending || editor.__directorNativeRun) return;
+    if (force || editor.__directorPlanKey!==planKey(editor))
+        oneRunStatus(editor,"Ready · "+gatePlan(editor));
+}
+function attachAutoApprove(editor) {
+    if (widgetOf(editor,"auto_approve")) return;
+    const w=editor.addWidget("toggle","auto_approve",autoApproveEnabled(editor),v=>{
+        editor.properties ??= {};
+        editor.properties[AUTO_APPROVE_KEY]=v===true;
+        syncExecutionPlan(editor,true);
+        editor.graph?.change?.();
+    },{serialize:false});
+    if(w){w.serialize=false;w.options={...w.options,serialize:false};}
+    directorWidgetTip(w, "ON: fresh PASS/WARNING can apply Recipe and generate; FAIL stops. OFF: review and apply manually. A materialized shot with Auto-Approve OFF does not execute on DIRECT.");
+    putWidgetAfter(editor,"auto_approve","materialized");
+    putWidgetAfter(editor,"▶ DIRECT","auto_approve");
+    // Keep Status in the native widget stack. Only the prompt needs flexible height.
+    const status=editor.addWidget("text","Status","Ready",null,{serialize:false,readOnly:true});
+    if(status){status.serialize=false;status.disabled=true;status.options={...status.options,serialize:false,readOnly:true};}
+    directorWidgetTip(status, "Shows the next execution plan or current DIRECT result; not a new validation by itself.");
+    putWidgetAfter(editor,"Status","▶ DIRECT");
+    syncExecutionPlan(editor,true);
+}
+function syncAutoApprove(editor) {
+    const w=widgetOf(editor,"auto_approve");
+    if(w)w.value=autoApproveEnabled(editor);
+    syncExecutionPlan(editor,true);
+}
+function topLevelEditor(editor, graph=app.graph) {
+    return !!graph && graph === app.graph && graph.getNodeById?.(editor.id) === editor;
+}
+function uniqueRecipe(graph) {
+    const nodes = (graph?._nodes ?? []).filter(isRecipePromptNode);
+    return nodes.length === 1 && widgetOf(nodes[0], "prompt_text") ? nodes[0] : null;
+}
+// Exact class IDs: pre-0.6.0 and 0.6.0+. Do not match Timeline Refs,
+// Inpaint or other timeline-looking classes by a prefix.
+function isObvpmClass(n, id) {
+    return [n?.type, n?.comfyClass].some(v => v === id || v === `${id} (obvpm)`);
+}
+function isTimelineNode(n) { return isObvpmClass(n, "H3Timeline"); }
+function isNativeHuntNode(n) {
+    return isObvpmClass(n, "H3SeedHunt") || isObvpmClass(n, "H3FirstStageHuntPro");
+}
+function timelineMode(graph) {
+    // Zero timelines is valid Vanilla. Ambiguous or nested timelines are
+    // not Vanilla and must not silently bypass OBVPM's existing safeguards.
+    const seen=new Set(), found=[];
+    function walk(g) {
+        if(!g||seen.has(g))return;
+        seen.add(g);
+        for(const n of g._nodes??[]) {
+            if(isTimelineNode(n))found.push({node:n,graph:g});
+            if(n.subgraph)walk(n.subgraph);
+        }
+    }
+    walk(graph);
+    if(found.length===0)return {mode:"vanilla",timeline:null};
+    if(found.length===1&&found[0].graph===graph)return {mode:"obvpm",timeline:found[0].node};
+    return {mode:"ambiguous",timeline:null};
+}
+function uniqueTimeline(graph) { return timelineMode(graph).timeline; }
+function isFrozen(node) { return widgetOf(node,"materialized")?.value === true; }
+function canAutoApprove(state) {
+    return state?.materialized === true && typeof state.shot_h3_prompt === "string" && !!state.shot_h3_prompt.trim() &&
+        ["PASS","WARNING"].includes(validationOutcome(state.shot_validation).state);
+}
+function writeApproved(editor, state, recipe, timeline) {
+    if (!canAutoApprove(state) || !recipe || !topLevelEditor(editor) || !autoApproveEnabled(editor)) return false;
+    const prompt = state.shot_h3_prompt;
+    if (widgetOf(editor,"shot_h3_prompt")?.value !== prompt || !isFrozen(editor)) return false;
+    const w = widgetOf(recipe,"prompt_text");
+    if (!w) return false;
+    if (w.value !== prompt) setRecipeText(recipe,prompt,`Auto-Approve from Shot Editor #${editor.id}`);
+    if (w.value !== prompt) return false;
+    const active = timeline && timelineReservationState(timeline);
+    if (active?.selected) markPreparedRecipe(recipe,timeline,active.key);
+    reservationArmed.delete(recipe);
+    oneRunStatus(editor,"Auto-Approved · Recipe updated");
+    return true;
+}
+// Fresh captures outside the explicit DIRECT transaction retain dev11 behavior.
+// A materialized replay (including manual Recipe edits) is never re-approved.
+function handleFreshApproval(editor,state,wasFrozen) {
+    if (wasFrozen || state?.materialized !== true) return;
+    // During one-run the exact job success handler owns the commit, not an
+    // uncorrelated onExecuted callback from another job or earlier take.
+    if (directorOneRun) return;
+    if (!autoApproveEnabled(editor)) {autoCommitNewRecipe(editor,state,wasFrozen);return;}
+    if (!canAutoApprove(state)) {oneRunStatus(editor,"Auto-Approve skipped · validation FAIL/unknown or empty prompt");return;}
+    const recipe=uniqueRecipe(app.graph);
+    if (!recipe || !topLevelEditor(editor)) {oneRunStatus(editor,"Auto-Approve skipped · no unique top-level Recipe");return;}
+    writeApproved(editor,state,recipe,uniqueTimeline(app.graph));
+}
+
+// Snapshot the semantic timeline and native hunt controls. Ignore only the
+// transient queue-time plan and draft, not pin identity, duration or count.
+function stableTimelineValue(value) {
+    if (typeof value !== "string") return value;
+    try {
+        const d=JSON.parse(value);
+        if (!d || typeof d !== "object" || Array.isArray(d)) return value;
+        delete d.next_draft;
+        if (d.next && typeof d.next === "object") delete d.next.plan;
+        delete d.plan;
+        return JSON.stringify(canonical(d));
+    } catch (_) {return value;}
+}
+function primitiveControls(node, timeline=false) {
+    return (node?.widgets ?? []).filter(w => w.options?.serialize !== false && w.serialize !== false &&
+        w.type !== "button" && w.kind !== "button" && ["string","boolean","number"].includes(typeof w.value))
+        .map(w => [w.name,timeline && ["sequence","pin_state"].includes(w.name) ? stableTimelineValue(w.value):w.value]);
+}
+function generationSignature(graph,timeline) {
+    if(!timeline) {
+        // No Timeline controls to compare. Guard the top-level wiring and
+        // node modes, not LLM seed widgets which can change after queueing.
+        return JSON.stringify(["vanilla",(graph?._nodes??[]).map(n=>[
+            n.id,n.comfyClass??n.type,n.mode??null,
+            (n.inputs??[]).map(i=>[i.name,i.link??null])])]);
+    }
+    const hunts=(graph?._nodes ?? []).filter(isNativeHuntNode);
+    // In 016 the edited track is a UI property, independent of next.track.
+    // A track switch alone must invalidate an in-flight DIRECT transaction.
+    return JSON.stringify([timeline.id,timeline.properties?.obvpm_tl_next_sel===true,
+        timeline.properties?.obvpm_tl_tracks?.active ?? null,primitiveControls(timeline,true),
+        hunts.map(n=>[n.id,primitiveControls(n)])]);
+}
+function contextStillMatches(tx) {
+    const environment=timelineMode(tx.graph);
+    return topLevelEditor(tx.editor,tx.graph) && uniqueRecipe(tx.graph)===tx.recipe &&
+        environment.mode===tx.mode && environment.timeline===tx.timeline && autoApproveEnabled(tx.editor) &&
+        generationSignature(tx.graph,tx.timeline)===tx.signature &&
+        widgetOf(tx.recipe,"prompt_text")?.value===tx.recipeBefore;
+}
+async function queueIsIdle() {
+    if (typeof api.getQueue !== "function") throw new Error("Native queue status API unavailable");
+    const q=await api.getQueue({throwOnError:true});
+    if (!Array.isArray(q?.Running)||!Array.isArray(q?.Pending)) throw new Error("Unrecognized queue status");
+    return q.Running.length===0 && q.Pending.length===0;
+}
+async function waitForIdle() {
+    // The success message can precede the removal of its completed job.
+    for (let i=0;i<12;i++) {
+        if (await queueIsIdle()) return true;
+        await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    return false;
+}
+function capturedShot(detail,editorId) {
+    if (String(detail?.node)!==String(editorId)) return null;
+    const raw=detail?.output?.director_shot_state;
+    if (!raw) return null;
+    try {const v=Array.isArray(raw)?raw[0]:raw;return typeof v==="string"?JSON.parse(v):v;}
+    catch (_) {return null;}
+}
+
+async function runTargetedDirector(tx) {
+    const {editor}=tx;
+    // Capture the real prompt_id at the v1.59.6 API boundary. Do not infer it
+    // from a generic 'executed' event or a queue count. Reject any attempt to
+    // submit phase A without its single Shot Editor partial-execution target.
+    if (typeof api.queuePrompt!=="function" || typeof api.addEventListener!=="function" ||
+        typeof api.removeEventListener!=="function") throw new Error("Targeted queue API unavailable");
+    const original=api.queuePrompt;
+    const captures=new Map(), terminal=new Map(), analysisCaptured=new Set();
+    let promptId=null, submitted=false, doneResolve;
+    const done=new Promise(resolve=>{doneResolve=resolve;});
+    const notify=()=>{if(promptId && terminal.has(promptId)) doneResolve(terminal.get(promptId));};
+    const onCapture=e=>{
+        const d=e.detail;
+        if (!d?.prompt_id || (promptId && String(d.prompt_id)!==promptId)) return;
+        if(d.output?.director_analysis_snapshot) {
+            analysisCaptured.add(String(d.prompt_id));
+            if(promptId===String(d.prompt_id))oneRunStatus(editor,"Running · Pass #2");
+        }
+        const state=capturedShot(d,editor.id);
+        if(state) captures.set(String(d.prompt_id),state);
+    };
+    const onTerminal=e=>{
+        const d=e.detail;
+        if (!d?.prompt_id || (promptId && String(d.prompt_id)!==promptId)) return;
+        terminal.set(String(d.prompt_id),e.type);notify();
+    };
+    const terminalTypes=["execution_success","execution_error","execution_interrupted"];
+    api.addEventListener("executed",onCapture);
+    for(const t of terminalTypes) api.addEventListener(t,onTerminal);
+    let timeout;
+    const guard=async function(number,data,options) {
+        const ids=options?.partialExecutionTargets;
+        const target=data?.output?.[String(editor.id)];
+        if (submitted || !Array.isArray(ids) || ids.length!==1 || String(ids[0])!==String(editor.id) ||
+            target?.class_type!=="H3DirectorShotState" || target?.inputs?.materialized!==false) {
+            throw new Error("Director phase refused a non-targeted, duplicate or frozen submission");
+        }
+        submitted=true;
+        const r=await original.apply(this,arguments);
+        if(!r?.prompt_id) throw new Error("Targeted job returned no prompt_id");
+        promptId=String(r.prompt_id);if(analysisCaptured.has(promptId))oneRunStatus(editor,"Running · Pass #2");notify();return r;
+    };
+    try {
+        api.queuePrompt=guard;
+        let queued;
+        try {queued=await app.queuePrompt(0,1,{queueNodeIds:[String(editor.id)]});}
+        finally {if(api.queuePrompt===guard)api.queuePrompt=original;}
+        if(queued===false || !submitted || !promptId) throw new Error("Director-only queue was not confirmed");
+        const result=await Promise.race([done,new Promise(resolve=>{timeout=setTimeout(()=>resolve("timeout"),30*60*1000);})]);
+        if(result!=="execution_success") throw new Error(`Director job ended: ${result}; no generation queued`);
+        const state=captures.get(promptId);
+        if(!state) throw new Error("No fresh Shot Editor capture for this Director job");
+        return state;
+    } finally {
+        if(api.queuePrompt===guard)api.queuePrompt=original;
+        clearTimeout(timeout);
+        api.removeEventListener("executed",onCapture);
+        for(const t of terminalTypes)api.removeEventListener(t,onTerminal);
+    }
+}
+
+async function queueNativeHunt(tx, expectedPrompt) {
+    const original=api.queuePrompt,editor=tx.editor;
+    const nativeLabel=tx.mode==="vanilla"?"H3":"OBVPM Hunt";
+    if(typeof original!=="function"||typeof api.addEventListener!=="function") throw new Error("Native submission API unavailable");
+    const ids=new Set(), started=new Set(), terminal=new Map(), types=["execution_success","execution_error","execution_interrupted"];
+    let submissionFinished=false, timer, closed=false;
+    const token={}; editor.__directorNativeRun=token;
+    function cleanup(){
+        if(closed)return;closed=true;clearTimeout(timer);
+        for(const t of types)api.removeEventListener(t,onTerminal);
+        api.removeEventListener("execution_start",onStart);
+        if(editor.__directorNativeRun===token)delete editor.__directorNativeRun;
+    }
+    function settle(){
+        if(!submissionFinished||!ids.size||![...ids].every(id=>terminal.has(id)))return;
+        const outcomes=[...ids].map(id=>terminal.get(id));
+        cleanup();
+        oneRunStatus(editor,outcomes.every(t=>t==="execution_success")?"Done · Native job(s) completed":"Stopped · Native job failed/interrupted");
+    }
+    function onTerminal(e){
+        const id=e.detail?.prompt_id;
+        if(id!=null && (!submissionFinished||ids.has(String(id))))terminal.set(String(id),e.type);
+        settle();
+    }
+    function onStart(e){
+        const id=e.detail?.prompt_id;
+        if(id==null|| (submissionFinished&&!ids.has(String(id))))return;
+        started.add(String(id));
+        if(submissionFinished&&ids.has(String(id)))oneRunStatus(editor,"Generating · "+nativeLabel);
+    }
+    for(const t of types)api.addEventListener(t,onTerminal);
+    api.addEventListener("execution_start",onStart);
+    const guard=async function(number,data,options){
+        const output=data?.output,recipe=output?.[String(tx.recipe.id)];
+        if(tx.mode==="vanilla"&&(timelineMode(tx.graph).mode!=="vanilla"||generationSignature(tx.graph,null)!==tx.signature))
+            throw new Error("Native generation refused: Vanilla graph changed");
+        if(!topLevelEditor(editor,tx.graph)||recipe?.class_type!=="H3DirectorRecipePrompt"||recipe?.inputs?.prompt_text!==expectedPrompt||
+            (Array.isArray(options?.partialExecutionTargets)&&options.partialExecutionTargets.length))
+            throw new Error("Native generation refused: wrong Recipe literal or partial target");
+        const editorNode=output?.[String(editor.id)];
+        if(editorNode?.class_type!=="H3DirectorShotState"||editorNode.inputs?.materialized!==true)
+            throw new Error("Native generation refused: Shot Editor gate open or missing");
+        const snapshots=Object.values(output??{}).filter(n=>n?.class_type==="H3DirectorAnalysisSnapshot");
+        for(const node of Object.values(output??{})) {
+            if(node?.class_type==="H3DirectorShotState"&&node.inputs?.materialized!==true)
+                throw new Error("Native generation refused: a Shot Editor gate was serialized open");
+            // Snapshot is not an output node. A frozen Shot Editor does not
+            // request its lazy inputs, so its unique upstream snapshot may
+            // remain open for the next deliberate re-analysis.
+            if(node?.class_type==="H3DirectorAnalysisSnapshot"&&node.inputs?.materialized!==true&&
+                !(tx.allowOpenSnapshot&&snapshots.length===1))
+                throw new Error("Native generation refused: unexpected open Analysis Snapshot");
+        }
+        const r=await original.apply(this,arguments);
+        if(r?.prompt_id)ids.add(String(r.prompt_id));
+        return r;
+    };
+    try{
+        api.queuePrompt=guard;
+        const ok=await app.queuePrompt(0,1);
+        if(ok===false||!ids.size)throw new Error("Native generation queue not confirmed; inspect Queue before retrying");
+        submissionFinished=true;
+        oneRunStatus(editor,([...ids].some(id=>started.has(id))?"Generating · ":"Queued · ")+nativeLabel);
+        // Native events can arrive before queuePrompt returns; settle after
+        // collecting all IDs accepted during this native submission.
+        timer=setTimeout(()=>{cleanup();oneRunStatus(editor,"Native status unknown · inspect Queue");},24*60*60*1000);
+        settle();
+    }catch(error){cleanup();throw error;}
+    finally{if(api.queuePrompt===guard)api.queuePrompt=original;}
+}
+
+async function runDirectorAndHunt(editor) {
+    if(directorOneRun||editor.__directorQueuePending||editor.__directorNativeRun)return false;
+    const graph=app.graph,approve=autoApproveEnabled(editor),originallyFrozen=isFrozen(editor);
+    if(originallyFrozen&&!approve){oneRunStatus(editor,"Ready · Frozen · no execution");return true;}
+    const recipe=uniqueRecipe(graph),{mode,timeline}=timelineMode(graph);
+    const snapshots=directorReachable(editor,true).filter(isAnalysisSnapshotNode);
+    if(!topLevelEditor(editor,graph)||snapshots.length!==1||typeof app.queuePrompt!=="function"){
+        oneRunStatus(editor,"Stopped · check top-level Editor, Analysis Snapshot and Queue API");return false;
+    }
+    if(approve&&!recipe){oneRunStatus(editor,"Stopped · Auto-Approve requires one top-level Recipe Prompt");return false;}
+    if(approve&&mode==="ambiguous"){oneRunStatus(editor,"Stopped · multiple or nested OBVPM Timelines");return false;}
+    const snapshot=snapshots[0];
+    const tx={editor,graph,recipe,timeline,mode,allowOpenSnapshot:originallyFrozen&&!isFrozen(snapshot),
+        signature:approve?generationSignature(graph,timeline):null,recipeBefore:widgetOf(recipe,"prompt_text")?.value};
+    directorOneRun=tx;editor.__directorQueuePending=true;
+    let startedDirector=false,committed=false;
+    try{
+        if(!await queueIsIdle())throw new Error("Queue is not idle; finish the existing job first");
+        if(!topLevelEditor(editor,graph)||autoApproveEnabled(editor)!==approve||isFrozen(editor)!==originallyFrozen||
+            (approve&&!contextStillMatches(tx)))throw new Error("Graph or controls changed before queueing");
+        if(originallyFrozen){
+            // Pass #2 is the authoritative freeze barrier, even with Pass #1 open.
+            if(!String(tx.recipeBefore??"").trim())throw new Error("Frozen Editor but empty Recipe; apply a prompt first");
+            oneRunStatus(editor,"Frozen · native generation with existing Recipe");
+        }else{
+            if(isFrozen(snapshot)&&!snapshotComplete(snapshot))throw new Error("Frozen Analysis Snapshot incomplete; turn Pass #1 OFF");
+            startedDirector=true;
+            oneRunStatus(editor,isFrozen(snapshot)?"Running · Pass #2":"Running · Pass #1 + #2");
+            const state=await runTargetedDirector(tx);
+            if(!topLevelEditor(editor,graph)||!isFrozen(editor)||!isFrozen(snapshot))throw new Error("Director gates did not materialize");
+            if(!approve){
+                // Explicit manual DIRECT: retain the editor result without applying
+                // to the Recipe, even if a legacy empty NEXT reservation is armed.
+                committed=true;
+                const outcome=validationOutcome(state.shot_validation).state;
+                oneRunStatus(editor,outcome==="FAIL"||outcome==="UNKNOWN"?"Stopped · Validation failed/unknown":"Done · Review / manual Apply");
+                return true;
+            }
+            if(!canAutoApprove(state))throw new Error("Fresh prompt failed validation or validation is missing");
+            if(!contextStillMatches(tx))throw new Error(mode==="vanilla"?"Vanilla graph or Recipe changed during Director run":"Timeline, hunt settings or Recipe changed during Director run");
+            if(!await waitForIdle())throw new Error("Queue changed before generation; no automatic continuation");
+            if(!contextStillMatches(tx))throw new Error(mode==="vanilla"?"Vanilla graph or Recipe changed before approval":"Timeline or Recipe changed before approval");
+            if(!writeApproved(editor,state,recipe,timeline))throw new Error("Auto-Approve could not commit the fresh prompt");
+            committed=true;
+        }
+        if(!topLevelEditor(editor,graph)||!isFrozen(editor)||(!tx.allowOpenSnapshot&&!isFrozen(snapshot))||!autoApproveEnabled(editor))
+            throw new Error("Director/graph state changed; no generation queued");
+        await queueNativeHunt(tx,widgetOf(recipe,"prompt_text").value);
+        return true;
+    }catch(error){
+        if(startedDirector&&!committed&&topLevelEditor(editor,graph))setMaterialized(editor,false);
+        oneRunStatus(editor,`Stopped · ${error?.message??error}`);
+        console.warn("[OBVPM Director] DIRECT stopped",error);return false;
+    }finally{editor.__directorQueuePending=false;directorOneRun=null;editor.__directorPlanKey=planKey(editor);}
+}
+
 
 // Persist the native Snapshot's three named widgets, including when nested.
 // Do not introduce a separate project cache or reconstruct raw context from a
@@ -253,7 +643,7 @@ function directorReachable(start, upstream) {
     return found;
 }
 function upstreamRequestBuilders(start) {
-    return directorReachable(start,true).filter(n => n.type === "H3DirectorRequestBuilder" || n.comfyClass === "H3DirectorRequestBuilder");
+    return directorReachable(start,true).filter(n => (n.type === "H3DirectorRequestBuilder" || ((n.type === "H3DirectorContextRequestBuilder" || n.type === "H3DirectorContextRequestBuilderVanilla") || n.type === "H3DirectorContextRequestBuilderBundle")) || (n.comfyClass === "H3DirectorRequestBuilder" || ((n.comfyClass === "H3DirectorContextRequestBuilder" || n.comfyClass === "H3DirectorContextRequestBuilderVanilla") || n.comfyClass === "H3DirectorContextRequestBuilderBundle")));
 }
 
 function isAnalysisSnapshotNode(node) {
@@ -313,9 +703,35 @@ function syncApplyButton(editor) {
     app.graph?.setDirtyCanvas?.(true, true);
 }
 
+// dev15b: presentation only; never rename an executable input or alter a link.
+function labelDirectorTimelineSocket(node) {
+    if (node?.comfyClass !== "H3DirectorContextRequestBuilderBundle" && node?.type !== "H3DirectorContextRequestBuilderBundle") return;
+    const slot = node.inputs?.find(i => i.name === "timeline_bundle");
+    if (slot) { slot.label = "h3_timeline_outputs"; slot.localized_name = "h3_timeline_outputs"; }
+}
+function directorWidgetTip(widget, text) {
+    if (!widget || !text) return;
+    widget.tooltip = text;
+    widget.options = {...(widget.options || {}), tooltip: text};
+}
+const DIRECTOR_ACTION_TIPS = {
+    "▶ DIRECT": "Run the required Director passes according to both materialized gates. Auto-Approve may then start native generation.",
+    "Apply approved prompt to Recipe": "Copy the reviewed H3 prompt to the literal Recipe Prompt node. Use native generation controls afterwards.",
+    "Reset Director Context": "Clear saved Director analysis and shot state after confirmation; timeline clips are not deleted.",
+    "Reset Director Context (clear saved state)": "Clear saved Director analysis and shot state after confirmation.",
+    "Reset Director Context (this workflow)": "Clear saved Director state in this workflow after confirmation.",
+    "View Pass #1 Direction": "Inspect the last captured analysis; a refresh-pending report may describe previous inputs.",
+    "View Status": "Inspect the current Core wiring, materialization state and captured validation.",
+    "View validation report": "Open the last captured validator report.",
+    "View saved Gen #2 Thinking": "Inspect captured optional Generate #2 thinking without running inference.",
+    "View saved Gen #2 Raw JSON": "Inspect captured optional Generate #2 raw output without running inference.",
+    "View / Copy Director Debug Report": "Inspect or copy saved diagnostics; review private content before sharing."
+};
+
 function addActionButton(node, name, callback, color) {
     let w = node.widgets?.find(w => w.name === name);
     if (!w) w = node.addWidget("button", name, null, callback, { serialize: false });
+    directorWidgetTip(w, DIRECTOR_ACTION_TIPS[name]);
     if (color) colorButton(w,color);
     return w;
 }
@@ -341,53 +757,7 @@ function putWidgetAfter(node, name, predecessor) {
 // ComfyUI evaluate its ancestors without scheduling unrelated H3 outputs.
 // Fail closed: never fall back to app.queuePrompt(0, 1) (whole workflow).
 async function executeDirectorOnly(editor) {
-    if (editor.__directorQueuePending) return false;
-    if (typeof app.queuePrompt !== "function") {
-        recipeNotice("ComfyUI targeted queue API is unavailable. Run the selected Shot Editor node manually.");
-        return false;
-    }
-    const graph = app.graph;
-    if (typeof graph?.getNodeById !== "function" ||
-        graph.getNodeById(editor.id) !== editor) {
-        recipeNotice("DIRECT supports a Shot Editor on the top-level ComfyUI graph only. Nothing was queued.");
-        return false;
-    }
-    // Do not silently re-analyze or queue an impossible frozen state.
-    const incomplete = directorReachable(editor,true).filter(isAnalysisSnapshotNode).find(n =>
-        widgetOf(n,"materialized")?.value === true &&
-        widgetOf(n,"snapshot_raw_analysis") && widgetOf(n,"snapshot_director_context") && !snapshotComplete(n));
-    if (incomplete) {
-        recipeNotice("The saved Analysis Snapshot is incomplete. Use Re-analyze, then DIRECT to capture Pass #1 again. No inference was queued.");
-        return false;
-    }
-    // Unfreeze only the Shot Editor. The Analysis Snapshot stays frozen so
-    // DIRECT recomposes Pass #2; if the Snapshot is already unfrozen,
-    // ComfyUI also evaluates Pass #1 through the normal dependency chain.
-    const wasFrozen = editor.widgets?.find(w => w.name === "materialized")?.value === true;
-    editor.__directorQueuePending = true;
-    if (wasFrozen) {
-        setMaterialized(editor, false);
-        graph.change?.();
-    }
-    try {
-        const queued = await app.queuePrompt(0, 1, {
-            queueNodeIds: [String(editor.id)],
-        });
-        if (queued === false) {
-            if (wasFrozen) setMaterialized(editor, true);
-            recipeNotice("ComfyUI did not queue DIRECT. The previous freeze state was restored.");
-            return false;
-        }
-        console.log(`[OBVPM Director] DIRECT queued Shot Editor #${editor.id} only.`);
-        return true;
-    } catch (error) {
-        if (wasFrozen) setMaterialized(editor, true);
-        console.warn("[OBVPM Director] DIRECT queue failed", error);
-        recipeNotice("DIRECT could not be queued; previous freeze state restored. Check the console.");
-        return false;
-    } finally {
-        editor.__directorQueuePending = false;
-    }
+    return runDirectorAndHunt(editor);
 }
 
 function isShotStateNode(node) {
@@ -492,50 +862,80 @@ function isDirectorGenerationPin(pin) {
     return pin.role !== "bridge" || !!pin.source2;
 }
 
+// OBSERVE only. The 016 timeline keeps an edited track in the UI and a
+// separately persisted run track in next.track. A native Run promotes the
+// edited track's parked reservation (nexts) to next. Do not write either.
+function timelineTrackContext(node, doc) {
+    const videos = (Array.isArray(doc.tracks) ? doc.tracks : []).filter(t =>
+        t?.kind === "video" && typeof t.id === "string" && t.id);
+    const first = videos[0];
+    if (!first) return null;
+    const run = videos.find(t => t.id === doc.next?.track) ?? first;
+    const want = node.properties?.obvpm_tl_tracks?.active;
+    const edited = videos.find(t => t.id === want) ?? first;
+    const body = next => {
+        if (!next || typeof next !== "object" || Array.isArray(next)) return null;
+        const {track, ...rest} = next;
+        return Object.keys(rest).length ? rest : null;
+    };
+    const pin = (edited.id === run.id ? body(doc.next) : null)
+        ?? body(doc.nexts?.[edited.id]);
+    return {videos, edited, pin};
+}
+function realVideoPaths(track) {
+    return (Array.isArray(track?.clips) ? track.clips : []).flatMap(c =>
+        typeof c?.path === "string" && c.path.trim() ? [c.path.trim()] : []);
+}
 function timelineReservationState(node) {
+    if (!isTimelineNode(node)) return null;
     const raw = node.widgets?.find(w => w.name === "sequence")?.value;
     if (typeof raw !== "string" || !raw.trim().startsWith("{")) return null;
     try {
         const doc = JSON.parse(raw);
         if (doc?.obvpm_timeline !== 1) return null;
-        // Only source/role define the reservation's semantic identity.
-        // The queue can temporarily attach .plan, and a user may adjust
-        // window/at/join/length without creating a NEW shot.
-        const pin = doc.next ?? null;
-        const role = pin?.role ?? "root";
-        // OBVPM 0.5.2 can switch between projects/timelines using the SAME
-        // node. A project switch is not a newly accepted Root take.
+        const tracks = timelineTrackContext(node, doc);
+        if (!tracks) return null;
+        const {videos, edited, pin} = tracks;
         const projectKey = doc.project?.id
             ? JSON.stringify([doc.project.id, doc.project.timeline ?? null]) : null;
-        // V1 is authoritative. Ignore gaps and planned placeholders. Trim,
-        // seam and frame-count edits must not change a root reservation ID.
-        const video = doc.tracks?.find(t => t?.id === "V1" && t?.kind === "video");
-        const videoPaths = (video?.clips ?? []).flatMap(c =>
-            typeof c?.path === "string" && c.path.trim() ? [c.path.trim()] : []);
+        const videoPaths = realVideoPaths(edited);
         const identity = {
-            role,
+            track: edited.id,
+            project: projectKey,
+            role: pin?.role ?? "root",
             source: pin?.source ?? null,
             source2: pin?.source2 ?? null,
         };
-        // A pinless Root has no `next.source`. Anchor its identity to the
-        // final actual clip, rather than reusing one key for every Root.
-        if (!isDirectorGenerationPin(pin)) {
+        const activePin = isDirectorGenerationPin(pin);
+        if (!activePin) {
             identity.root_after = videoPaths.at(-1) ?? null;
             identity.root_clip_count = videoPaths.length;
-            identity.project = projectKey;
         }
         return {
             selected: node.properties?.obvpm_tl_next_sel === true,
             key: JSON.stringify(canonical(identity)),
+            trackId: edited.id,
             videoPaths,
+            allVideoPaths: videos.flatMap(realVideoPaths),
             projectKey,
-            // A cleared pin is plain root generation, not an instruction
-            // to start a new Director shot. Only real operation pins unlock.
-            activePin: isDirectorGenerationPin(pin),
-            queueInjected: !!pin?.plan,
+            activePin,
+            // A plan may temporarily be injected on a different run track.
+            queueInjected: !!(doc.next?.plan || pin?.plan || doc.plan),
+            // Settings are deliberately workflow-wide, not per-track in 016.
             draft: doc.next_draft ?? null,
         };
     } catch (_) { return null; }
+}
+function sameTimelineContext(a, b) {
+    return !!a && !!b && a.trackId === b.trackId && a.projectKey === b.projectKey;
+}
+function cancelTimelineTimer(pending, timeline) {
+    const timer = pending.get(timeline);
+    if (timer != null) clearTimeout(timer);
+    pending.delete(timeline);
+}
+function stillLiveTimeline(timeline) {
+    return (app.graph?._nodes ?? []).includes(timeline);
 }
 
 function recipeDraftText(draft, recipe) {
@@ -569,52 +969,64 @@ function setRecipeText(recipe, value, reason) {
 function watchRecipeReservations() {
     const recipes = (app.graph?._nodes ?? []).filter(isRecipePromptNode);
     for (const timeline of app.graph?._nodes ?? []) {
+        if (!isTimelineNode(timeline)) continue;
         const current = timelineReservationState(timeline);
-        if (!current || current.queueInjected) continue;
-        const previous = reservationSeen.get(timeline);
-        reservationSeen.set(timeline, {selected: current.selected, key: current.key});
-        // A clear/X or toggling off an active Extend means NO pin.
-        // Remember the cleared identity so a later re-arm of the SAME clip
-        // is recognized, but do not clear Recipe or unlock either gate.
-        if (!current.activePin) {
-            const oldTimer = reservationPending.get(timeline);
-            if (oldTimer) clearTimeout(oldTimer);
-            reservationPending.delete(timeline);
+        if (!current) {
+            cancelTimelineTimer(reservationPending, timeline);
+            reservationSeen.delete(timeline);
+            for (const recipe of recipes) if (reservationArmed.get(recipe)?.timeline === timeline) reservationArmed.delete(recipe);
             continue;
         }
-        if (!previous || !current.selected) continue; // baseline and clip clicks are inert
+        if (current.queueInjected) {
+            cancelTimelineTimer(reservationPending, timeline);
+            continue;
+        }
+        const previous = reservationSeen.get(timeline);
+        const switched = !sameTimelineContext(previous, current);
+        // Treat initial load, project change and track change as a baseline,
+        // not an operation. In particular don't erase the workflow-wide draft.
+        const suppressEnter = switched ? !!previous && !current.selected :
+            !!previous.suppressEnter && !current.selected && previous.key === current.key;
+        reservationSeen.set(timeline, {selected: current.selected, key: current.key,
+            trackId: current.trackId, projectKey: current.projectKey, suppressEnter});
+        if (switched) {
+            cancelTimelineTimer(reservationPending, timeline);
+            for (const recipe of recipes) if (reservationArmed.get(recipe)?.timeline === timeline) reservationArmed.delete(recipe);
+            continue;
+        }
+        // A clear/X or toggling off an active pin must not unlock either gate.
+        if (!current.activePin || !current.selected) {
+            cancelTimelineTimer(reservationPending, timeline);
+            continue;
+        }
         const entered = !previous.selected;
         const newOperation = previous.key !== current.key;
-        if (!entered && !newOperation) continue;
-        const previousTimer = reservationPending.get(timeline);
-        if (previousTimer) clearTimeout(previousTimer);
+        if ((!entered && !newOperation) || (previous.suppressEnter && !newOperation)) continue;
+        cancelTimelineTimer(reservationPending, timeline);
         const timer = setTimeout(() => {
             reservationPending.delete(timeline);
+            if (!stillLiveTimeline(timeline)) return;
             const settled = timelineReservationState(timeline);
             if (!settled?.selected || !settled.activePin || settled.queueInjected || settled.key !== current.key) return;
-            if (recipes.length !== 1) return; // no ambiguous auto-targeting
+            if (recipes.length !== 1) return;
             const nowRecipes = (app.graph?._nodes ?? []).filter(isRecipePromptNode);
             if (nowRecipes.length !== 1) return;
             const recipe = nowRecipes[0];
             const saved = recipeDraftText(settled.draft, recipe);
             const prepared = recipe.properties?.director_recipe_prepared_for;
-            const previousDifferent = prepared?.timeline_id === timeline.id
-                && prepared.key !== settled.key;
-            // Existing next_draft takes precedence when revisiting the band.
-            // An operation changed while ALREADY on purple is definitely new;
-            // when arriving from a clip, a known different prepared context
-            // or a blank draft is new. An unrecognized nonempty draft (e.g.
-            // created before rc25b) is kept rather than destroyed.
-            const fresh = entered
-                ? (!String(saved ?? "").trim() || previousDifferent)
-                : newOperation;
+            // Old prepared keys have no track/project. Preserve a nonempty
+            // saved draft when upgrading, rather than treating it as stale.
+            let preparedIdentity = null;
+            try { preparedIdentity = JSON.parse(prepared?.key ?? "null"); } catch (_) {}
+            const previousDifferent = prepared?.timeline_id === timeline.id &&
+                preparedIdentity?.track === settled.trackId && preparedIdentity.project === settled.projectKey &&
+                prepared.key !== settled.key;
+            const fresh = entered ? (!String(saved ?? "").trim() || previousDifferent) : newOperation;
             if (!fresh) {
                 reservationArmed.delete(recipe);
                 return;
             }
             setRecipeText(recipe, "", "new timeline reservation — old prompt cleared");
-            // Reset gates only for this verified purple reservation. In
-            // particular, selecting a historical clip must never unfreeze.
             resetMaterializedShotStates("new purple timeline reservation");
             reservationArmed.set(recipe, {timeline, key: current.key});
         }, 750);
@@ -622,25 +1034,19 @@ function watchRecipeReservations() {
     }
 }
 
-// rc25b.2: OBSERVE the main track after a successful Add to Timeline.
-// OBVPM 0.5.2 has no public take-added event; its persisted V1 clip paths
-// are a safe, passive indicator for the specific "new Root after last clip"
-// workflow. A newly inserted path must EXTEND the existing real-clip list,
-// not replace/move/trim/split an existing item. Never act on initial load.
+// Observe the edited video track only. A mere track switch/reorder is not
+// an Add to Timeline. Legacy empty sequences still baseline the first V1.
 function rootTrackState(node) {
+    if (!isTimelineNode(node)) return null;
     const parsed = timelineReservationState(node);
     if (parsed) return parsed;
     const raw = node.widgets?.find(w => w.name === "sequence")?.value;
     const pin = node.widgets?.find(w => w.name === "pin_state")?.value;
-    // OBVPM's fresh 015 workflow starts with an empty legacy V1 sequence
-    // before the first storeDoc() converts it to JSON. Baseline that empty
-    // track, so accepting the FIRST Root take also advances correctly.
-    // Never guess the contents of a nonempty legacy sequence.
     if (typeof raw !== "string" || raw.trim() || String(pin ?? "").trim()) return null;
     return {
         selected: node.properties?.obvpm_tl_next_sel === true,
-        videoPaths: [], projectKey: null, key: "root:empty-legacy", activePin: false,
-        queueInjected: false,
+        trackId: "V1", videoPaths: [], allVideoPaths: [], projectKey: null,
+        key: "root:empty-legacy", activePin: false, queueInjected: false,
     };
 }
 
@@ -655,40 +1061,42 @@ function appendedRootTake(before, after) {
 function watchRootAdvancement() {
     const recipes = (app.graph?._nodes ?? []).filter(isRecipePromptNode);
     for (const timeline of app.graph?._nodes ?? []) {
+        if (!isTimelineNode(timeline)) continue;
         const current = rootTrackState(timeline);
-        if (!current) continue;
+        if (!current) {
+            cancelTimelineTimer(rootPending, timeline);
+            rootTrackSeen.delete(timeline);
+            continue;
+        }
+        if (current.queueInjected) {
+            cancelTimelineTimer(rootPending, timeline);
+            // Do not mistake a change during native queue serialization for
+            // a new root when its temporary plan disappears.
+            rootTrackSeen.delete(timeline);
+            continue;
+        }
         const previous = rootTrackSeen.get(timeline);
-        // The first observation is only a baseline, including after graph
-        // reload. A saved/prepared Root may never be reset on graph load.
-        rootTrackSeen.set(timeline, {
-            paths: current.videoPaths,
-            key: current.key,
-            activePin: current.activePin,
-            projectKey: current.projectKey,
-        });
-        if (!previous) continue;
-        const added = appendedRootTake(previous.paths, current.videoPaths);
-        // Clear/disable pin, click a historical clip, change trim, move
-        // a clip, restore an existing draft: NONE of these starts a Root.
-        if (!added || previous.projectKey !== current.projectKey
-            || previous.activePin || current.activePin || !current.selected
-            || current.queueInjected || recipes.length !== 1) continue;
-        const oldTimer = rootPending.get(timeline);
-        if (oldTimer) clearTimeout(oldTimer);
-        const rootKey = current.key;
+        rootTrackSeen.set(timeline, current);
+        if (!sameTimelineContext(previous, current)) {
+            cancelTimelineTimer(rootPending, timeline);
+            continue;
+        }
         const addedPath = current.videoPaths.at(-1);
-        // Allow OBVPM's synchronous Add and NEXT restore to settle. If the
-        // user has navigated elsewhere in the meantime, do not touch it.
+        const added = appendedRootTake(previous.videoPaths, current.videoPaths) &&
+            !previous.allVideoPaths.includes(addedPath);
+        if (!current.selected || current.activePin) cancelTimelineTimer(rootPending, timeline);
+        if (!added || previous.activePin || current.activePin || !current.selected || recipes.length !== 1) continue;
+        cancelTimelineTimer(rootPending, timeline);
+        const rootKey = current.key;
         const timer = setTimeout(() => {
             rootPending.delete(timeline);
+            if (!stillLiveTimeline(timeline)) return;
             const settled = timelineReservationState(timeline);
-            if (!settled?.selected || settled.activePin || settled.queueInjected
-                || settled.key !== rootKey || settled.videoPaths.at(-1) !== addedPath) return;
+            if (!settled?.selected || settled.activePin || settled.queueInjected ||
+                settled.key !== rootKey || settled.videoPaths.at(-1) !== addedPath) return;
             const nowRecipes = (app.graph?._nodes ?? []).filter(isRecipePromptNode);
             if (nowRecipes.length !== 1) return;
             const recipe = nowRecipes[0];
-            // The previous Root's prompt is now historical. This NEXT Root
-            // starts clean, then autoCommitNewRecipe may prepare it once.
             setRecipeText(recipe, "", "new root after appended timeline take — prompt cleared");
             resetMaterializedShotStates("new root after appended timeline take");
             reservationArmed.set(recipe, {timeline, key: rootKey});
@@ -753,7 +1161,7 @@ function clearDirectorMaterializedData() {
         }
     }
     for (const node of allDirectorGraphNodes().map(e => e.node)) {
-        if (node?.comfyClass === "H3DirectorRequestBuilder" || node?.type === "H3DirectorRequestBuilder"
+        if ((node?.comfyClass === "H3DirectorRequestBuilder" || ((node?.comfyClass === "H3DirectorContextRequestBuilder" || node?.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node?.comfyClass === "H3DirectorContextRequestBuilderBundle")) || (node?.type === "H3DirectorRequestBuilder" || ((node?.type === "H3DirectorContextRequestBuilder" || node?.type === "H3DirectorContextRequestBuilderVanilla") || node?.type === "H3DirectorContextRequestBuilderBundle"))
             || node?.comfyClass === "H3DirectorAnalysisCompose" || node?.type === "H3DirectorAnalysisCompose") {
             updateReferenceStatus(node, "○ Reference roles: awaiting new analysis");
         }
@@ -790,7 +1198,7 @@ function resetMaterializedShotStates(reason) {
     }
     if (changedEditors || changedSnapshots) {
         for (const node of allDirectorGraphNodes().map(e => e.node)) {
-            if (node?.comfyClass === "H3DirectorRequestBuilder" || node?.type === "H3DirectorRequestBuilder"
+            if ((node?.comfyClass === "H3DirectorRequestBuilder" || ((node?.comfyClass === "H3DirectorContextRequestBuilder" || node?.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node?.comfyClass === "H3DirectorContextRequestBuilderBundle")) || (node?.type === "H3DirectorRequestBuilder" || ((node?.type === "H3DirectorContextRequestBuilder" || node?.type === "H3DirectorContextRequestBuilderVanilla") || node?.type === "H3DirectorContextRequestBuilderBundle"))
                 || node?.comfyClass === "H3DirectorAnalysisCompose" || node?.type === "H3DirectorAnalysisCompose") {
                 updateReferenceStatus(node, "○ Reference roles: new timeline context — re-analyze");
             }
@@ -812,60 +1220,38 @@ function canonical(value) {
     return value;
 }
 
-function timelineNextFingerprint(node) {
-    const sequence = node.widgets?.find(w => w.name === "sequence");
-    const raw = sequence?.value;
-    if (typeof raw !== "string" || !raw.trim().startsWith("{")) return null;
-
-    try {
-        const doc = JSON.parse(raw);
-        if (doc?.obvpm_timeline !== 1 || !("next" in doc)) return null;
-        return JSON.stringify(canonical(doc.next ?? null));
-    } catch (_) {
-        return null;
-    }
-}
-
-// We intentionally watch OBVPM's serialized timeline.next contract rather than
-// private button handlers. +plan and changing the next root/extend/prepend/bridge
-// target all advance this authoritative state. Ordinary cuts/moves which leave
-// next untouched do not reset the Director state.
+// Legacy workspaces without a Recipe Prompt retain their pin-triggered
+// unlock, but use the same track-aware semantic identity. With a Recipe,
+// watchRecipeReservations alone may unlock. No native OBVPM hooks changed.
 const timelineSeen = new WeakMap();
 const pendingReset = new WeakMap();
-
 function watchTimelineNext() {
     for (const node of app.graph?._nodes ?? []) {
-        const fp = timelineNextFingerprint(node);
-        if (fp === null) continue;
-
-        if (!timelineSeen.has(node)) {
-            // Baseline only: opening/reloading a workflow must not invalidate a
-            // restored/materialized Shot State.
-            timelineSeen.set(node, fp);
+        if (!isTimelineNode(node)) continue;
+        const current = timelineReservationState(node);
+        if (!current) {
+            cancelTimelineTimer(pendingReset, node);
+            timelineSeen.delete(node);
             continue;
         }
-
+        if (current.queueInjected) {
+            cancelTimelineTimer(pendingReset, node);
+            continue;
+        }
         const previous = timelineSeen.get(node);
-        if (previous === fp) continue;
-        timelineSeen.set(node, fp);
-
-        const oldTimer = pendingReset.get(node);
-        if (oldTimer) clearTimeout(oldTimer);
-        pendingReset.delete(node);
-        // A cleared pin is NOT a new generation instruction. In Recipe
-        // mode, only watchRecipeReservations may unlock the Director:
-        // the legacy observer does not understand NEXT selection/drafts.
-        if ((app.graph?._nodes ?? []).some(isRecipePromptNode)) continue;
-        if (!timelineReservationState(node)?.activePin) continue;
-
-        // Let OBVPM finish +plan / timeline serialization first. By the time
-        // timeline.next is committed, the plan snapshot is already being kept;
-        // the short debounce also coalesces multi-step UI updates.
+        timelineSeen.set(node, current);
+        if (!sameTimelineContext(previous, current)) {
+            cancelTimelineTimer(pendingReset, node);
+            continue;
+        }
+        if (previous.key === current.key) continue;
+        cancelTimelineTimer(pendingReset, node);
+        if ((app.graph?._nodes ?? []).some(isRecipePromptNode) || !current.activePin) continue;
         const timer = setTimeout(() => {
             pendingReset.delete(node);
-            if (timelineNextFingerprint(node) !== fp) return;
-            if ((app.graph?._nodes ?? []).some(isRecipePromptNode)) return;
-            if (!timelineReservationState(node)?.activePin) return;
+            if (!stillLiveTimeline(node) || (app.graph?._nodes ?? []).some(isRecipePromptNode)) return;
+            const settled = timelineReservationState(node);
+            if (!settled?.activePin || settled.queueInjected || settled.key !== current.key) return;
             resetMaterializedShotStates("timeline.next changed (active pin)");
         }, 500);
         pendingReset.set(node, timer);
@@ -972,6 +1358,14 @@ function passOneDirection(snapshot, editor = null) {
         return typeof v === "string" && v.trim() ? [`${label}: ${v.trim()}`] : [];
     });
     const section = (title, lines) => { if (lines.length) out.push("",title,...lines); };
+    const subjectLines = (Array.isArray(analysis.subjects) ? analysis.subjects : []).flatMap(item => {
+        const sid = Number(item?.subject);
+        if (!Number.isInteger(sid) || sid < 1) return [];
+        const cid = /^C[1-3]$/.test(String(item.character_id)) ? "Character " + String(item.character_id).slice(1) : "";
+        const pics = (Array.isArray(item.source_pictures) ? item.source_pictures : []).map(Number).filter(n=>Number.isInteger(n)&&n>0).map(n=>`<Picture ${n}>`).join(", ");
+        return [`${cid ? cid + " → " : ""}<Subject ${sid}>${item.name ? " · " + item.name : ""}${item.kind ? " · " + item.kind : ""}${pics ? " · " + pics : " · No native Pictures"}`, ...fields(item,[["description","Description"],["director_description","Director description"]])];
+    });
+    section("Subjects (as reported by this analysis)",subjectLines.length ? subjectLines : ["No Subjects in captured analysis."]);
     section("Direction",fields(analysis.intent, [["user_action_anchor","User action"],["story_goal","Goal"],["micro_scene_concept","Concept"],["specific_story_beat","Beat"],["dominant_action","Action"],["interpersonal_dynamic","Interaction"],["start_state_assumption","Start"],["behavior_progression","Progression"],["micro_motion_progression","Micro-motion"],["end_state","End"]]));
     for (const track of Array.isArray(analysis.performance_tracks) ? analysis.performance_tracks : []) {
         const lines = fields(track, [["user_owned_action","Action"],["start_state","Start"],["motion_details","Performance"],["response_to","Response"],["timing","Timing"],["end_state","End"]]);
@@ -1055,7 +1449,7 @@ function validationOutcome(report) {
 function coreStatus(host,snapshot,editor,compatible) {
     if (!compatible) return "FAIL · missing/incompatible Core nodes or connections — View Status";
     if (!editor) return "WARNING · connect Shot Editor";
-    if (widgetOf(snapshot,"materialized")?.value === true && !snapshotComplete(snapshot)) return "FAIL · frozen snapshot incomplete — Re-analyze";
+    if (widgetOf(snapshot,"materialized")?.value === true && !snapshotComplete(snapshot)) return "FAIL · frozen snapshot incomplete — turn Pass #1 OFF";
     if (!widgetOf(snapshot,"materialized")?.value || !widgetOf(editor,"materialized")?.value) return "IDLE · DIRECT / analysis pending";
     const validation=String(widgetOf(editor,"shot_validation")?.value ?? "");
     const prompt=String(widgetOf(editor,"shot_h3_prompt")?.value ?? "");
@@ -1122,9 +1516,11 @@ function syncDirectorCore() {
             }
             controls.freeze=host.addWidget("toggle","materialized",!!widgetOf(snapshot,"materialized")?.value,v=>{
                 if (!snapshot) return; setMaterialized(snapshot,!!v);
-                if (!v) for (const e of directorReachable(host,false).filter(isShotStateNode)) {setMaterialized(e,false);e.__directorValidationFresh=false;}
                 app.graph?.change?.();
             },{serialize:false});
+            directorWidgetTip(controls.analysis_seed, "Seed for Generate #1. Open both gates to run fresh analysis.");
+            directorWidgetTip(controls.editor_seed, "Seed for Generate #2. Open the Shot gate to recompose; the Core gate may remain ON.");
+            directorWidgetTip(controls.freeze, "ON: reuse captured Pass #1 analysis and context. OFF: fresh analysis on DIRECT when Shot Editor is also OFF.");
             controls.status=addCoreReadout(host,"Director Status","IDLE");
             controls.passOne=addCoreReadout(host,"Pass #1 Direction","No analysis captured · run DIRECT");
             addActionButton(host,"View Pass #1 Direction",()=>{const src=corePassOneSources(host);viewPassOneDirection(src.snapshot,src.editor);});
@@ -1132,11 +1528,6 @@ function syncDirectorCore() {
                 syncDirectorCore();
                 viewSavedGen2Trace(host,null,"Director Status",buildCoreStatusReport(host));
             });
-            addActionButton(host,"Re-analyze (refresh Pass #1)",()=>{
-                if (!snapshot) return;
-                refreshAnalysis(snapshot);
-                for (const e of directorReachable(host,false).filter(isShotStateNode)) {setMaterialized(e,false);e.__directorValidationFresh=false;}
-            },"#8e762e");
             addActionButton(host,"Reset Director Context",requestDirectorContextReset,"#873636");
             host.setDirtyCanvas?.(true,true);
         }
@@ -1173,6 +1564,14 @@ function syncDirectorCore() {
 
 app.registerExtension({
     name: "obvpm-director.shot-state",
+    nodeCreated(node) {
+        labelDirectorTimelineSocket(node);
+        if ((((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle") || ((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle")) && node.addWidget && node.widgets?.some(w=>w.name === "direction")) attachReferenceStatus(node);
+    },
+    loadedGraphNode(node) {
+        labelDirectorTimelineSocket(node);
+        if ((((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle") || ((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle")) && node.addWidget && node.widgets?.some(w=>w.name === "direction")) attachReferenceStatus(node);
+    },
 
     setup() {
         // Frontend-only observer; no polling of the server and no dependency on
@@ -1181,7 +1580,7 @@ app.registerExtension({
             watchTimelineNext();
             watchRecipeReservations();
             watchRootAdvancement();
-            for (const {node} of allDirectorGraphNodes()) if (isShotStateNode(node)) syncApplyButton(node);
+            for (const {node} of allDirectorGraphNodes()) if (isShotStateNode(node)) {syncApplyButton(node);syncExecutionPlan(node);}
             try { syncDirectorCore(); } catch (error) { console.warn("[OBVPM Director] Core UI update failed",error); }
         }, 250);
     },
@@ -1208,7 +1607,7 @@ app.registerExtension({
                 if(typeof report==="string") { this.__directorReport=report; updateReadout(this,widgetOf(this,"Status"),report.split("\n").find(l=>/^(PASS|FAIL|WARNING)/.test(l))??"Validation received"); }
             };
         }
-        if (nodeData.name === "H3DirectorRequestBuilder") {
+        if ((nodeData.name === "H3DirectorRequestBuilder" || ((nodeData.name === "H3DirectorContextRequestBuilder" || nodeData.name === "H3DirectorContextRequestBuilderVanilla") || nodeData.name === "H3DirectorContextRequestBuilderBundle"))) {
             const created = nodeType.prototype.onNodeCreated;
             nodeType.prototype.onNodeCreated = function() {
                 const result = created?.apply(this, arguments);
@@ -1219,7 +1618,7 @@ app.registerExtension({
                     const previous = widget.callback;
                     widget.callback = (...args) => {
                         const r = previous?.apply(widget, args);
-                        updateReferenceStatus(this, "○ Reference roles: input changed — Re-analyze to refresh");
+                        updateReferenceStatus(this, "○ Reference roles: input changed — turn Pass #1 OFF to refresh");
                         return r;
                     };
                     widget.__directorReferenceWatch = true;
@@ -1278,7 +1677,6 @@ app.registerExtension({
             nodeType.prototype.onNodeCreated = function() {
                 const result = originalCreated?.apply(this, arguments);
                 addActionButton(this, "Reset Director Context (clear saved state)", requestDirectorContextReset, "#873636");
-                addActionButton(this, "Re-analyze (refresh Pass #1)", () => refreshAnalysis(this), "#8e762e");
                 return result;
             };
             const originalExecuted = nodeType.prototype.onExecuted;
@@ -1305,6 +1703,7 @@ app.registerExtension({
                 applyShotStateWidgetLayout(this);
                 addActionButton(this, "▶ DIRECT", () => executeDirectorOnly(this), "#286c43");
                 putWidgetAfter(this, "▶ DIRECT", "materialized");
+                attachAutoApprove(this);
                 addActionButton(this, "Reset Director Context (clear saved state)",
                     requestDirectorContextReset);
                 addActionButton(this, "Apply approved prompt to Recipe", () => {
@@ -1317,13 +1716,6 @@ app.registerExtension({
                 addActionButton(this, "View / Copy Director Debug Report", () =>
                     viewSavedGen2Trace(this, null, "Director Debug Report",
                         buildDirectorDebugReport(this)));
-                addActionButton(this, "Recompose (keep Pass #1)", () => {
-                    setMaterialized(this, false);
-                    console.log(
-                        "[OBVPM Director] Shot Editor unfrozen; Analysis Snapshot remains frozen. " +
-                        "Execute the graph to rerun Pass #2."
-                    );
-                }, "#8e762e");
                 applyShotStateWidgetLayout(this);
                 syncApplyButton(this);
                 return result;
@@ -1333,6 +1725,8 @@ app.registerExtension({
             nodeType.prototype.onConfigure = function() {
                 const result = originalConfigured?.apply(this, arguments);
                 applyShotStateWidgetLayout(this);
+                attachAutoApprove(this);
+                syncAutoApprove(this);
                 syncApplyButton(this);
                 return result;
             };
@@ -1359,7 +1753,7 @@ app.registerExtension({
                     this.__directorValidationFresh = true;
                     this.__directorCaptureRevision = (this.__directorCaptureRevision ?? 0) + 1;
                     syncApplyButton(this);
-                    autoCommitNewRecipe(this, state, wasFrozen);
+                    handleFreshApproval(this, state, wasFrozen);
                     console.log("[OBVPM Director] Shot State materialized; Composer branch is now lazy-blocked.");
                 } catch (e) {
                     console.warn("[OBVPM Director] could not materialize shot state widgets", e);

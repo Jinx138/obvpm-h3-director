@@ -10,7 +10,7 @@ STYLES = ('general', 'drama_emotional', 'action_kinetic', 'casual_comedy',
           'dreamlike', 'adult_nsfw')
 PERFORMANCE = ('adaptive', 'restrained', 'expressive')
 INTIMACY_TONES = ('adaptive', 'tender', 'playful', 'passionate')
-SKILL_PACK_VERSION = '0.6.6-creative-fidelity'
+SKILL_PACK_VERSION = '0.7.0-dev15d-continuity-budget'
 _DIR = Path(__file__).resolve().parent
 
 
