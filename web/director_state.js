@@ -1469,7 +1469,10 @@ function coreStatus(host,snapshot,editor,compatible) {
 function coreCompatibility(host,nodes,snapshot,status,generators) {
     const wired=(n,keys)=>keys.every(key=>n?.inputs?.some(i=>i.name===key && i.link!=null));
     const generatorCompatible=n=>{
-        if(n.type==="H3DirectorOpenAIGenerate") return wired(n,["system","prompt"]) && !!String(widgetOf(n,"base_url")?.value??"").trim() && !!String(widgetOf(n,"model")?.value??"").trim();
+        if (n.type === "H3DirectorOpenAIGenerate") {
+            const configured = key => wired(n, [key]) || !!String(widgetOf(n, key)?.value ?? "").trim();
+            return wired(n, ["system", "prompt"]) && configured("base_url") && configured("model");
+        }
         if(n.type==="OllamaImageList_LlamaCppProfiledGenerate") return wired(n,["system","prompt","model_profile","prefill_profile","hardware_profile"]);
         if(!wired(n,["system","prompt","session"])) return false;
         const link=getGraphLink(host.subgraph,n.inputs.find(i=>i.name==="session").link);

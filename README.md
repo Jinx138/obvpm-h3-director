@@ -52,7 +52,6 @@ The OBVPM workspace also requires the relevant [OBVPM](https://github.com/chanon
 
 #### OpenAI-compatible servers
 
-
 To keep the LLM out of ComfyUI's process (no load/unload between passes), open **[`examples/H3-Director-Portable-OBVPM-OpenAI.json`](examples/H3-Director-Portable-OBVPM-OpenAI.json)** instead. Both passes use **H3 Director OpenAI-Compatible Generate (obvpm)**, which calls `POST <base_url>/chat/completions` on any compatible server: LM Studio, llama.cpp `llama-server`, vLLM, Ollama, oMLX, OpenRouter or OpenAI. No extra node pack or Python dependency is needed.
 
 - **base_url:** include `/v1`, e.g. `http://<host>:1234/v1` (LM Studio; enable *Serve on Local Network* for a different machine), `http://<host>:11434/v1` (Ollama), `https://openrouter.ai/api/v1`.
@@ -67,6 +66,7 @@ To keep the LLM out of ComfyUI's process (no load/unload between passes), open *
 | --- | --- |
 | [Vanilla H3](examples/H3-Director-Portable-Vanilla.json) | Manual pictures, optional direct visual RefMods, manual duration and compact Request Builder. |
 | [OBVPM](examples/H3-Director-Portable-OBVPM.json) | Native timeline, reference image and RefMod bundles, with automatic timeline duration. |
+| [OBVPM with OpenAI-compatible inference](examples/H3-Director-Portable-OBVPM-OpenAI.json) | The same OBVPM bundles, with both Director passes running on a configured server. |
 
 Download the corresponding JSON and open or copy it into your ComfyUI workflow. The workspaces ship with empty model paths, open materialization gates and Auto-Approve off. The included Quick Start notes explain how to connect the nodes. In the OBVPM workflow, keep the Recipe Prompt alone in its own `[restore]` group and retain the other intended restore group names.
 

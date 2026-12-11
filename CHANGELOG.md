@@ -4,6 +4,7 @@
 
 - Add **H3 Director OpenAI-Compatible Generate (obvpm)**: a stdlib-only Generate node for any `/v1/chat/completions` server (LM Studio, llama-server, vLLM, Ollama, oMLX, OpenRouter, OpenAI). Accepts the Request Builder's image list in one call, reads API keys from a named environment variable, splits reasoning into `thinking`, and passes server-specific options through `extra_body`.
 - Add `examples/H3-Director-Portable-OBVPM-OpenAI.json`, the v0.7.0 OBVPM workspace wired to the new node with VRAM Handoff disabled. Director Core status checks recognize the new node.
+
 ## v0.7.0 — Context-Aware Directing
 
 - Consolidate the Director and development reference-context packages into one node pack; retain existing node IDs and legacy socket layouts.
