@@ -105,6 +105,10 @@ def split_thinking(message):
         idx = content.lower().rindex("</think>")
         thinking = "\n".join(filter(None, [thinking, content[:idx].strip()]))
         content = content[idx + len("</think>") :]
+    unfinished = content.lower().find("<think>")
+    if unfinished >= 0:
+        thinking = "\n".join(filter(None, [thinking, content[unfinished + len("<think>"):].strip()]))
+        content = content[:unfinished]
     return content.strip(), thinking.strip()
 
 

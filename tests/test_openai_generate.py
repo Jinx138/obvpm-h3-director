@@ -163,6 +163,11 @@ class OpenAIGenerate(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_node({}, extra_body=["{nope"])
 
+    def test_truncated_inline_reasoning_cannot_be_materialized(self):
+        message = {"content": '<think>Draft {"subjects": []}'}
+        with self.assertRaisesRegex(RuntimeError, "Empty response"):
+            self.run_node({"choices": [{"message": message, "finish_reason": "length"}]})
+
     def test_url_normalization(self):
         self.assertEqual(
             og.chat_url("http://h:1234/v1/"), "http://h:1234/v1/chat/completions"
