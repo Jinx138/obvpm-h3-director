@@ -1430,9 +1430,39 @@ function coreFingerprint(host,snapshot,editor) {
             if (source) sources.add(source);
         }
     }
+    // A local cleanup barrier is transparent to the reference context, but
+    // both its controls and the upstream Prepare/Budget settings matter.
+    for (const n of [...sources]) {
+        if (n.type !== "H3DirectorVRAMCleanup") continue;
+        const graph=n.graph??app.graph;
+        for (const input of n.inputs??[]) {
+            const id=linkEnd(getGraphLink(graph,input.link),true)[0];
+            const source=id==null?null:graph?.getNodeById?.(id);
+            if(source) sources.add(source);
+        }
+    }
+    // Include the optional pixel budget connected to Context Prepare. Changes
+    // must mark a captured validation stale without touching either gate.
+    for (const n of [...sources]) {
+        if (!["H3DirectorContextPrepare", "H3DirectorContextPrepareBundle"].includes(n.type)) continue;
+        const graph=n.graph??app.graph;
+        const input=n.inputs?.find(i=>i.name==="vision_budget");
+        const id=linkEnd(getGraphLink(graph,input?.link),true)[0];
+        const source=id==null?null:graph?.getNodeById?.(id);
+        if (source) sources.add(source);
+    }
     // Include immediate graph-visible inputs (not generated image pixels), plus
     // the model settings and reference links. Never hash captured diagnostics.
-    const relevant=[...sources,...graphNodes(host.subgraph).filter(n=>/LlamaCpp/.test(n.type ?? ""))];
+    const internal=graphNodes(host.subgraph).filter(n=>/LlamaCpp|H3DirectorOpenAIGenerate|^OllamaImageList_(?:Generate|Connectivity|Options)$/.test(n.type ?? ""));
+    // Shared Ollama controls may live outside Core so the same URL/model and
+    // exact Analyst options feed the Vision Budget without a graph cycle.
+    for (const n of internal) if(n.type==="OllamaImageList_Generate") {
+        for (const key of ["url","model","options"]) {
+            const source=coreInputSource(host,n,key)?.node;
+            if(source) sources.add(source);
+        }
+    }
+    const relevant=[...new Set([...sources,...internal])];
     return JSON.stringify(relevant.map(n=>[n.type,n.id,(n.inputs??[]).map(i=>[i.name,i.link]),(n.widgets??[]).filter(w=>!w.name?.includes("status") && w.options?.serialize!==false && w.type!=="button" && w.kind!=="button" && typeof w.value!=="object").map(w=>[w.name,w.value])]));
 }
 // AUTO-NORMALIZED is evidence of a correction, not proof of validity.
@@ -1446,7 +1476,8 @@ function validationOutcome(report) {
     if (has("PASS")) return {state:"PASS",repaired};
     return {state:"UNKNOWN",repaired};
 }
-function coreStatus(host,snapshot,editor,compatible) {
+function coreStatus(host,snapshot,editor,compatible,configurationIssue="") {
+    if (configurationIssue) return "FAIL · "+configurationIssue+" — View Status";
     if (!compatible) return "FAIL · missing/incompatible Core nodes or connections — View Status";
     if (!editor) return "WARNING · connect Shot Editor";
     if (widgetOf(snapshot,"materialized")?.value === true && !snapshotComplete(snapshot)) return "FAIL · frozen snapshot incomplete — turn Pass #1 OFF";
@@ -1466,9 +1497,51 @@ function coreStatus(host,snapshot,editor,compatible) {
     if (outcome.state==="PASS") return outcome.repaired?"PASS · repaired — View Status":"PASS · H3 prompt validation";
     return "WARNING · unrecognized validation report — View Status";
 }
-function coreCompatibility(host,nodes,snapshot,status,generators) {
+// Native Ollama ImageList uses a separate Connectivity and Options node.
+// Resolve by link, not node array order (which can change on copy/paste).
+function coreInputSource(host,node,name) {
+    const graph=host.subgraph;
+    const input=node?.inputs?.find(i=>i.name===name);
+    const link=getGraphLink(graph,input?.link);
+    const [id,slot]=linkEnd(link,true);
+    if (id==null) return null;
+    if (String(id)==="-10") {
+        const parent=host.graph??app.graph;
+        const [externalId,externalSlot]=linkEnd(getGraphLink(parent,host.inputs?.[slot]?.link),true);
+        const external=graphNodes(parent).find(n=>String(n.id)===String(externalId));
+        return external ? {node:external,slot:externalSlot} : null;
+    }
+    const source=graphNodes(graph).find(n=>String(n.id)===String(id));
+    return source ? {node:source,slot} : null;
+}
+function coreInputLinked(host,node,name) {
+    const input=node?.inputs?.find(i=>i.name===name);
+    const [id,slot]=linkEnd(getGraphLink(host.subgraph,input?.link),true);
+    return String(id)==="-10" ? host.inputs?.[slot]?.link!=null : !!coreInputSource(host,node,name);
+}
+function coreOllamaStringConfigured(host,node,name) {
+    const input=node.inputs?.find(i=>i.name===name);
+    if(input?.link==null) return !!String(widgetOf(node,name)?.value??"").trim();
+    const source=coreInputSource(host,node,name);
+    if(!source) return coreInputLinked(host,node,name);
+    if(source.node.type!=="OllamaImageList_Connectivity") return true; // dynamic STRING source: basic wiring only
+    return source.node.outputs?.[source.slot]?.name===name && !!String(widgetOf(source.node,name)?.value??"").trim();
+}
+function coreSeedTarget(host,gen) {
+    if(gen?.type==="OllamaImageList_Generate") {
+        const source=coreInputSource(host,gen,"options")?.node;
+        return source?.type==="OllamaImageList_Options" ? source : null;
+    }
+    return gen;
+}
+function coreCompatibility(host,nodes,snapshot,status,generators,checkConfiguration=true) {
     const wired=(n,keys)=>keys.every(key=>n?.inputs?.some(i=>i.name===key && i.link!=null));
     const generatorCompatible=n=>{
+        if(n.type==="OllamaImageList_Generate") {
+            return coreInputLinked(host,n,"system") && coreInputLinked(host,n,"prompt") &&
+                (!checkConfiguration || (coreOllamaStringConfigured(host,n,"url") && coreOllamaStringConfigured(host,n,"model")));
+        }
+        if(n.type==="H3DirectorOpenAIGenerate") return wired(n,["system","prompt"]) && (!checkConfiguration || (!!String(widgetOf(n,"base_url")?.value??"").trim() && !!String(widgetOf(n,"model")?.value??"").trim()));
         if(n.type==="OllamaImageList_LlamaCppProfiledGenerate") return wired(n,["system","prompt","model_profile","prefill_profile","hardware_profile"]);
         if(!wired(n,["system","prompt","session"])) return false;
         const link=getGraphLink(host.subgraph,n.inputs.find(i=>i.name==="session").link);
@@ -1483,43 +1556,73 @@ function coreDiagnostics(host) {
     const status=nodes.find(n=>n.type==="H3DirectorStatus" || n.comfyClass==="H3DirectorStatus");
     const editors=directorReachable(host,false).filter(isShotStateNode);
     const editor=editors.length===1?editors[0]:null;
-    const generators=nodes.filter(n=>["OllamaImageList_LlamaCppProfiledGenerate","LlamaCppMtmd_Generate"].includes(n.type));
-    const compatible=coreCompatibility(host,nodes,snapshot,status,generators);
-    return {snapshot,status,editors,editor,generators,compatible};
+    let generators=nodes.filter(n=>["OllamaImageList_LlamaCppProfiledGenerate","LlamaCppMtmd_Generate","H3DirectorOpenAIGenerate","OllamaImageList_Generate"].includes(n.type));
+    const validator=nodes.find(n=>n.type==="H3DirectorResponseValidator");
+    const analyst=coreInputSource(host,snapshot,"raw_analysis")?.node;
+    const composer=coreInputSource(host,validator,"raw_response")?.node;
+    const ordered=analyst!==composer && generators.includes(analyst) && generators.includes(composer);
+    const usesOllama=generators.some(n=>n.type==="OllamaImageList_Generate");
+    if(ordered && generators.length===2) generators=[analyst,composer];
+    const wiringCompatible=(!usesOllama || (ordered && generators.length===2)) && coreCompatibility(host,nodes,snapshot,status,generators,false);
+    const compatible=wiringCompatible && coreCompatibility(host,nodes,snapshot,status,generators);
+    // Blank widgets are a setup issue, not a missing node. Keep the existing
+    // compatibility result false, and do not mask structural failures.
+    let configurationIssue="";
+    if (wiringCompatible && !compatible) {
+        const api=generators.filter(n=>n.type==="H3DirectorOpenAIGenerate");
+        const ollama=generators.filter(n=>n.type==="OllamaImageList_Generate");
+        const missingModel=api.some(n=>!String(widgetOf(n,"model")?.value??"").trim()) || ollama.some(n=>!coreOllamaStringConfigured(host,n,"model"));
+        const missingUrl=api.some(n=>!String(widgetOf(n,"base_url")?.value??"").trim()) || ollama.some(n=>!coreOllamaStringConfigured(host,n,"url"));
+        if (missingModel) configurationIssue="Model not configured";
+        else if (missingUrl) configurationIssue="Endpoint not configured";
+    }
+    return {snapshot,status,editors,editor,generators,compatible,wiringCompatible,configurationIssue};
 }
 function buildCoreStatusReport(host) {
-    const {snapshot,editor,editors,compatible}=coreDiagnostics(host);
+    const {snapshot,editor,editors,compatible,wiringCompatible,configurationIssue}=coreDiagnostics(host);
     const validation=String(widgetOf(editor,"shot_validation")?.value??"");
     const prompt=String(widgetOf(editor,"shot_h3_prompt")?.value??"");
     const snapshotFrozen=widgetOf(snapshot,"materialized")?.value===true;
     const editorFrozen=widgetOf(editor,"materialized")?.value===true;
     const current=snapshotFrozen&&snapshotComplete(snapshot)&&editorFrozen&&editor?.__directorValidationFresh===true&&editor.__directorValidatedPrompt===prompt&&!!prompt.trim();
-    const out=["Director Status",coreStatus(host,snapshot,editor,compatible),"", "Core compatibility (basic wiring, not backend version certification): "+(compatible?"PASS":"FAIL — check Core nodes, inputs, sessions and connections"), "Connected Shot Editors: "+editors.length, "Analysis Snapshot: "+(!snapshot?"missing":snapshotFrozen?(snapshotComplete(snapshot)?"materialized":"incomplete frozen state"):"unfrozen / refresh pending"), "Shot Editor: "+(!editor?"not uniquely connected":editorFrozen?"materialized":"unfrozen / composition pending"), "", "H3 validation report · "+(current?"current captured result":"saved / not verified for current inputs and prompt")];
+    const out=["Director Status",coreStatus(host,snapshot,editor,compatible,configurationIssue),"", "Core compatibility (basic wiring, not backend version certification): "+(compatible?"PASS":wiringCompatible&&configurationIssue?"SETUP REQUIRED — "+configurationIssue:"FAIL — check Core nodes, inputs, sessions and connections"), "Connected Shot Editors: "+editors.length, "Analysis Snapshot: "+(!snapshot?"missing":snapshotFrozen?(snapshotComplete(snapshot)?"materialized":"incomplete frozen state"):"unfrozen / refresh pending"), "Shot Editor: "+(!editor?"not uniquely connected":editorFrozen?"materialized":"unfrozen / composition pending"), "", "H3 validation report · "+(current?"current captured result":"saved / not verified for current inputs and prompt")];
     if (!validation.trim()) out.push("No validation report captured. Run DIRECT to capture the validator result.");
     else {
         const outcome=validationOutcome(validation);
         if(outcome.repaired) out.push(outcome.state==="PASS"?"Normalization applied; final validator checks passed.":outcome.state==="WARNING"?"Normalization applied; advisory warnings remain.":"Normalization applied; remaining findings are not waived.");
         out.push("",validation);
     }
+    try {
+        const ctx=JSON.parse(String(widgetOf(snapshot,"snapshot_director_context")?.value??""));
+        const scaling=ctx?.continuity?.vision_input_scaling, p=scaling?.profile;
+        if(p) {
+            out.push("", "Vision Budget · captured with last analysis", `${p.profile} / ${p.quality} · ${p.image_count} image(s)`,
+                `Picture / boundary caps: ${scaling.max_pixels_per_image} / ${scaling.max_pixels_per_boundary_image} px`, String(p.reason??""));
+            if(Number.isFinite(p.free_vram_mib)) out.push(`Measured free / total VRAM: ${p.free_vram_mib} / ${p.total_vram_mib} MiB`);
+        }
+    } catch (_) { /* no saved context */ }
     return out.join("\n");
 }
 function syncDirectorCore() {
     if (app.configuringGraph) return;
     for (const {node:host} of allDirectorGraphNodes()) {
         if (!isCore(host)) continue;
-        const {snapshot,status,editors,editor,generators,compatible}=coreDiagnostics(host);
+        const {snapshot,status,editors,editor,generators,compatible,configurationIssue}=coreDiagnostics(host);
         if (!host.__directorCoreControls) {
             const controls={}; host.__directorCoreControls=controls;
             for (const [name,index] of [["analysis_seed",0],["editor_seed",1]]) {
-                const gen=generators[index]; const seed=widgetOf(gen,"seed");
-                if (seed) controls[name]=host.addWidget("number",name,seed.value,v=>writeControl(gen,seed,v),{...(seed.options||{}),serialize:false,step:1,precision:0});
+                const gen=generators[index]; const target=coreSeedTarget(host,gen); const seed=widgetOf(target,"seed");
+                if (seed) controls[name]=host.addWidget("number",name,seed.value,v=>{
+                    const current=coreSeedTarget(host,coreDiagnostics(host).generators[index]);
+                    if(current) writeControl(current,widgetOf(current,"seed"),v);
+                },{...(seed.options||{}),serialize:false,step:1,precision:0});
             }
             controls.freeze=host.addWidget("toggle","materialized",!!widgetOf(snapshot,"materialized")?.value,v=>{
                 if (!snapshot) return; setMaterialized(snapshot,!!v);
                 app.graph?.change?.();
             },{serialize:false});
-            directorWidgetTip(controls.analysis_seed, "Seed for Generate #1. Open both gates to run fresh analysis.");
-            directorWidgetTip(controls.editor_seed, "Seed for Generate #2. Open the Shot gate to recompose; the Core gate may remain ON.");
+            directorWidgetTip(controls.analysis_seed, "Seed for Generate #1. For Ollama Options, enable use_seed. Open both gates to run fresh analysis.");
+            directorWidgetTip(controls.editor_seed, "Seed for Generate #2. For Ollama Options, enable use_seed. Open the Shot gate to recompose; the Core gate may remain ON.");
             directorWidgetTip(controls.freeze, "ON: reuse captured Pass #1 analysis and context. OFF: fresh analysis on DIRECT when Shot Editor is also OFF.");
             controls.status=addCoreReadout(host,"Director Status","IDLE");
             controls.passOne=addCoreReadout(host,"Pass #1 Direction","No analysis captured · run DIRECT");
@@ -1532,8 +1635,8 @@ function syncDirectorCore() {
             host.setDirtyCanvas?.(true,true);
         }
         const c=host.__directorCoreControls;
-        updateReadout(host,c.analysis_seed,widgetOf(generators[0],"seed")?.value);
-        updateReadout(host,c.editor_seed,widgetOf(generators[1],"seed")?.value);
+        updateReadout(host,c.analysis_seed,widgetOf(coreSeedTarget(host,generators[0]),"seed")?.value);
+        updateReadout(host,c.editor_seed,widgetOf(coreSeedTarget(host,generators[1]),"seed")?.value);
         updateReadout(host,c.freeze,!!widgetOf(snapshot,"materialized")?.value);
         for (const e of editors) {
             const reset=widgetOf(e,"Reset Director Context (clear saved state)");
@@ -1550,7 +1653,7 @@ function syncDirectorCore() {
                 } else if (host.__directorFingerprint!==fingerprint) editor.__directorValidationFresh=false;
             } else host.__directorFingerprint=null;
         }
-        const text=coreStatus(host,snapshot,editor,compatible);
+        const text=coreStatus(host,snapshot,editor,compatible,configurationIssue);
         updateReadout(host,c.status,text);
         const direction=passOneDirection(snapshot,editor);
         updateReadout(host,c.passOne,passOnePreview(direction));

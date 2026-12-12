@@ -11,3 +11,7 @@ NODE_CLASS_MAPPINGS.update(_ref_classes)
 NODE_DISPLAY_NAME_MAPPINGS.update(_ref_names)
 NODE_CLASS_MAPPINGS.update(H3DirectorCharacterContext=H3DirectorCharacterContext, H3DirectorContextPrepare=H3DirectorContextPrepare, H3DirectorContextPrepareBundle=H3DirectorContextPrepareBundle)
 NODE_DISPLAY_NAME_MAPPINGS.update(H3DirectorCharacterContext='H3 Director Character Context (obvpm)', H3DirectorContextPrepare='H3 Director Context Prepare', H3DirectorContextPrepareBundle='H3 Director Context Prepare · Bundle (obvpm)')
+
+from .vision_budget import H3DirectorVisionBudget
+NODE_CLASS_MAPPINGS["H3DirectorVisionBudget"] = H3DirectorVisionBudget
+NODE_DISPLAY_NAME_MAPPINGS["H3DirectorVisionBudget"] = "H3 Director Vision Budget"

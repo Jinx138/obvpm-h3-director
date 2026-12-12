@@ -1,4 +1,4 @@
-import json, unittest, pathlib, importlib.util, sys
+import json, unittest, pathlib, importlib.util, sys, re
 from fixture_flavour import NEUTRAL_FLAVOUR
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('release_rc1', ROOT/'__init__.py',submodule_search_locations=[str(ROOT)])
@@ -7,7 +7,7 @@ from release_rc1.nodes import H3DirectorContextRequestBuilderVanilla, H3Director
 from release_rc1.context_prepare import build_context
 class Release(unittest.TestCase):
  def test_node_registration(self):
-  self.assertEqual(len(pkg.NODE_CLASS_MAPPINGS),17)
+  self.assertEqual(len(pkg.NODE_CLASS_MAPPINGS),20)
   self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS),set(pkg.NODE_DISPLAY_NAME_MAPPINGS))
   for key in ('H3DirectorContextPrepare','H3DirectorContextPrepareBundle','H3DirectorContextRequestBuilderVanilla','H3DirectorContextRequestBuilder','H3DirectorRefModContext','H3DirectorCharacterContext'):
    self.assertIn(key,pkg.NODE_CLASS_MAPPINGS)
@@ -23,6 +23,8 @@ class Release(unittest.TestCase):
   for duration in (3.7,5.2,12.0):
    args=('A curtain moves.',duration,NEUTRAL_FLAVOUR,c)
    self.assertEqual(cls().build(*args),H3DirectorContextRequestBuilder().build(*args))
+ def test_example_names(self):
+  self.assertEqual({p.name for p in (ROOT/'examples').glob('*.json')}, {'H3-Director-Portable-Vanilla.json','H3-Director-Portable-OBVPM-LlamaCpp.json','H3-Director-Portable-OBVPM-OpenAI.json','H3-Director-Portable-OBVPM-Ollama.json'})
  def test_workspaces(self):
   for p in (ROOT/'examples').glob('*.json'):
    j=json.loads(p.read_text()); graphs=[j,*j['definitions']['subgraphs']]
@@ -38,8 +40,11 @@ class Release(unittest.TestCase):
       if v.get('link') is not None:self.assertEqual((links[v['link']]['target_id'],links[v['link']]['target_slot']),(n['id'],i))
      for i,v in enumerate(n.get('outputs',[])):
       for lid in v.get('links') or []:self.assertEqual((links[lid]['origin_id'],links[lid]['origin_slot']),(n['id'],i))
+     version=n.get('properties',{}).get('ver')
+     if version is not None:
+      self.assertRegex(version,r'^(?:unknown|[0-9a-f]{40}|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$')
      if n['type'].startswith('H3Director'):
-      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.0')
+      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.1')
      w=n.get('widgets_values_named',{})
      if n['type'] in ('H3DirectorAnalysisSnapshot','H3DirectorShotState'):self.assertIs(w['materialized'],False)
      if n['type']=='H3DirectorShotState':self.assertFalse(n['properties'].get('director_auto_approve_v1',False))

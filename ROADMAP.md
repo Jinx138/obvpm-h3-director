@@ -8,6 +8,8 @@ Build on OBVPM's native audio, transcription/lyrics and timing facilities where 
 
 ## Later development
 
+- Revisit optional Vision Budget profiles and Adaptive VRAM detection with real GPU measurements and a Core-friendly architecture.
+
 - Props and wardrobe references, richer reference roles and further visual RefMod integration.
 - Nonlexical vocal fidelity and broader dialogue/continuity regression coverage.
 - Backend-agnostic Core diagnostics and workflow compatibility ([issue #2](https://github.com/Jinx138/obvpm-h3-director/issues/2)).

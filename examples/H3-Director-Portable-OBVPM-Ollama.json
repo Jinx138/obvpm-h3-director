@@ -1,0 +1,2790 @@
+{
+  "id": "56794286-27ff-4423-8d19-5a29b95c1d59",
+  "revision": 0,
+  "last_node_id": 1789,
+  "last_link_id": 3385,
+  "nodes": [
+    {
+      "id": 1779,
+      "type": "H3DirectorRecipePrompt",
+      "pos": [
+        895.121719849371,
+        7263.49287036256
+      ],
+      "size": [
+        480,
+        760
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "prompt_text",
+          "name": "prompt_text",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.1",
+        "Node name for S&R": "H3DirectorRecipePrompt"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "prompt_text": ""
+      }
+    },
+    {
+      "id": 1780,
+      "type": "H3DirectorShotState",
+      "pos": [
+        365.12171984937095,
+        7263.49287036256
+      ],
+      "size": [
+        470,
+        820
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "link": 3373
+        },
+        {
+          "localized_name": "current_h3_prompt",
+          "name": "current_h3_prompt",
+          "type": "STRING",
+          "link": 3374
+        },
+        {
+          "localized_name": "current_analysis",
+          "name": "current_analysis",
+          "type": "STRING",
+          "link": 3375
+        },
+        {
+          "localized_name": "current_gen2_thinking",
+          "name": "current_gen2_thinking",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_gen2_raw_json",
+          "name": "current_gen2_raw_json",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "current_validation",
+          "name": "current_validation",
+          "shape": 7,
+          "type": "STRING",
+          "link": 3376
+        },
+        {
+          "localized_name": "materialized",
+          "name": "materialized",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "materialized"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_direction",
+          "name": "shot_direction",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_direction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_h3_prompt",
+          "name": "shot_h3_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_h3_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_analysis",
+          "name": "shot_analysis",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_analysis"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_thinking",
+          "name": "shot_gen2_thinking",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_thinking"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_gen2_raw_json",
+          "name": "shot_gen2_raw_json",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_gen2_raw_json"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shot_validation",
+          "name": "shot_validation",
+          "type": "STRING",
+          "widget": {
+            "name": "shot_validation"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "h3_prompt",
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "analysis_json",
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_thinking",
+          "name": "gen2_thinking",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "gen2_raw_json",
+          "name": "gen2_raw_json",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "validation",
+          "name": "validation",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.1",
+        "Node name for S&R": "H3DirectorShotState",
+        "director_state_schema": "obvpm.director.shot_state",
+        "director_state_schema_version": 1,
+        "director_auto_approve_v1": false
+      },
+      "widgets_values": [
+        false,
+        null,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "materialized": false,
+        "▶ DIRECT": null,
+        "shot_direction": "",
+        "shot_h3_prompt": "",
+        "shot_analysis": "",
+        "shot_gen2_thinking": "",
+        "shot_gen2_raw_json": "",
+        "shot_validation": "",
+        "View Saved Reference Map": null,
+        "Reset Director Context (clear saved state)": null,
+        "Apply approved prompt to Recipe": null,
+        "View saved Gen #2 Thinking": null,
+        "View saved Gen #2 Raw JSON": null,
+        "View / Copy Director Debug Report": null
+      }
+    },
+    {
+      "id": 1781,
+      "type": "53d3efa4-a36a-4260-9314-1b84c73b456c",
+      "pos": [
+        -54.87828015062905,
+        7263.49287036256
+      ],
+      "size": [
+        400,
+        490
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "system",
+          "type": "STRING",
+          "link": 3377
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 3378
+        },
+        {
+          "name": "llm_images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 3379
+        },
+        {
+          "name": "director_context",
+          "type": "STRING",
+          "link": 3380
+        }
+      ],
+      "outputs": [
+        {
+          "name": "current_direction",
+          "type": "STRING",
+          "links": [
+            3373
+          ]
+        },
+        {
+          "name": "h3_prompt",
+          "type": "STRING",
+          "links": [
+            3374
+          ]
+        },
+        {
+          "name": "analysis_json",
+          "type": "STRING",
+          "links": [
+            3375
+          ]
+        },
+        {
+          "name": "validation",
+          "type": "STRING",
+          "links": [
+            3376
+          ]
+        }
+      ],
+      "title": "H3 Director Core · Ollama (obvpm)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.46.0",
+        "obvpm_director_core": true,
+        "previewExposures": []
+      },
+      "widgets_values_named": {
+        "analysis_seed": 42,
+        "editor_seed": 42,
+        "materialized": false,
+        "View Pass #1 Direction": null,
+        "View Status": null,
+        "Reset Director Context": null
+      }
+    },
+    {
+      "id": 1782,
+      "type": "H3DirectorContextRequestBuilderBundle",
+      "pos": [
+        -584.878280150629,
+        7263.49287036256
+      ],
+      "size": [
+        460,
+        340
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "link": 3381
+        },
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "link": 3382
+        },
+        {
+          "label": "h3_timeline_outputs",
+          "localized_name": "h3_timeline_outputs",
+          "name": "timeline_bundle",
+          "type": "OBVPM_BUNDLE",
+          "link": 3383
+        },
+        {
+          "localized_name": "audio_in",
+          "name": "audio_in",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "video_in",
+          "name": "video_in",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "STRING",
+          "widget": {
+            "name": "direction"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "system",
+          "name": "system",
+          "type": "STRING",
+          "links": [
+            3377
+          ]
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": [
+            3378
+          ]
+        },
+        {
+          "localized_name": "llm_images",
+          "name": "llm_images",
+          "shape": 6,
+          "type": "IMAGE",
+          "links": [
+            3379
+          ]
+        },
+        {
+          "localized_name": "director_context",
+          "name": "director_context",
+          "type": "STRING",
+          "links": [
+            3380
+          ]
+        },
+        {
+          "localized_name": "current_direction",
+          "name": "current_direction",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "localized_name": "continuity_info",
+          "name": "continuity_info",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.1",
+        "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
+      },
+      "widgets_values": [
+        "",
+        "Duration: awaiting execution",
+        "History: no saved entries",
+        "○ Reference roles: awaiting new analysis"
+      ],
+      "widgets_values_named": {
+        "direction": "",
+        "director_effective_duration": "Duration: awaiting execution",
+        "director_history_status": "History: no saved entries",
+        "director_reference_status": "○ Reference roles: awaiting new analysis"
+      }
+    },
+    {
+      "id": 1783,
+      "type": "H3DirectorFlavour",
+      "pos": [
+        -1114.878280150629,
+        7393.49287036256
+      ],
+      "size": [
+        480,
+        270
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "genre",
+          "name": "genre",
+          "type": "COMBO",
+          "widget": {
+            "name": "genre"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "directing_style",
+          "name": "directing_style",
+          "type": "COMBO",
+          "widget": {
+            "name": "directing_style"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "performance",
+          "name": "performance",
+          "type": "COMBO",
+          "widget": {
+            "name": "performance"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intimacy_tone",
+          "name": "intimacy_tone",
+          "type": "COMBO",
+          "widget": {
+            "name": "intimacy_tone"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "flavour_notes",
+          "name": "flavour_notes",
+          "type": "STRING",
+          "widget": {
+            "name": "flavour_notes"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "flavour_profile",
+          "name": "flavour_profile",
+          "type": "DIRECTOR_FLAVOUR",
+          "links": [
+            3381
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.1",
+        "Node name for S&R": "H3DirectorFlavour"
+      },
+      "widgets_values": [
+        "auto",
+        "general",
+        "adaptive",
+        "adaptive",
+        ""
+      ],
+      "widgets_values_named": {
+        "genre": "auto",
+        "directing_style": "general",
+        "performance": "adaptive",
+        "intimacy_tone": "adaptive",
+        "flavour_notes": ""
+      }
+    },
+    {
+      "id": 1784,
+      "type": "H3DirectorContextPrepareBundle",
+      "pos": [
+        -1114.878280150629,
+        7723.49287036256
+      ],
+      "size": [
+        470,
+        244
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "h3_ref_images",
+          "localized_name": "h3_ref_images",
+          "name": "ref_images_bundle",
+          "type": "OBVPM_BUNDLE",
+          "link": 3384
+        },
+        {
+          "localized_name": "mods",
+          "name": "mods",
+          "shape": 7,
+          "type": "H3_REF_MODS",
+          "link": 3385
+        },
+        {
+          "localized_name": "prompt_hint",
+          "name": "prompt_hint",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "vision_budget",
+          "name": "vision_budget",
+          "shape": 7,
+          "type": "H3_DIRECTOR_VISION_BUDGET",
+          "link": null
+        },
+        {
+          "localized_name": "use_refmods",
+          "name": "use_refmods",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "use_refmods"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "editor_state",
+          "name": "editor_state",
+          "type": "STRING",
+          "widget": {
+            "name": "editor_state"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "reference_context",
+          "name": "reference_context",
+          "type": "H3_DIRECTOR_REFERENCE_CONTEXT",
+          "links": [
+            3382
+          ]
+        },
+        {
+          "localized_name": "status",
+          "name": "status",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-obvpm-director",
+        "ver": "0.7.1",
+        "Node name for S&R": "H3DirectorContextPrepareBundle"
+      },
+      "widgets_values": [
+        true,
+        "",
+        "EDITED · Execute node to refresh",
+        null,
+        null,
+        null
+      ],
+      "widgets_values_named": {
+        "use_refmods": true,
+        "editor_state": "",
+        "Context Status": "EDITED · Execute node to refresh",
+        "Edit Pictures": null,
+        "Edit RefMods": null,
+        "View Reference Map": null
+      }
+    },
+    {
+      "id": 1785,
+      "type": "GetNode",
+      "pos": [
+        -1114.878280150629,
+        7263.49287036256
+      ],
+      "size": [
+        210,
+        34
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3383
+          ]
+        }
+      ],
+      "title": "Get_h3_timeline_outputs",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "h3_timeline_outputs"
+      ],
+      "widgets_values_named": {
+        "Constant": "h3_timeline_outputs"
+      }
+    },
+    {
+      "id": 1786,
+      "type": "GetNode",
+      "pos": [
+        -1114.878280150629,
+        7343.49287036256
+      ],
+      "size": [
+        210,
+        34
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3385
+          ]
+        }
+      ],
+      "title": "Get_mods",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "mods"
+      ],
+      "widgets_values_named": {
+        "Constant": "mods"
+      }
+    },
+    {
+      "id": 1787,
+      "type": "GetNode",
+      "pos": [
+        -1114.878280150629,
+        7303.49287036256
+      ],
+      "size": [
+        210,
+        34
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": [
+            3384
+          ]
+        }
+      ],
+      "title": "Get_h3_ref_images",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes"
+      },
+      "widgets_values": [
+        "h3_ref_images"
+      ],
+      "widgets_values_named": {
+        "Constant": "h3_ref_images"
+      }
+    },
+    {
+      "id": 1788,
+      "type": "MarkdownNote",
+      "pos": [
+        -1654.878280150629,
+        7193.49287036256
+      ],
+      "size": [
+        460,
+        1134.1622019344102
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "H3 Director · Quick Start",
+      "properties": {},
+      "widgets_values": [
+        "# H3 Director\n### QUICK START · OBVPM BUNDLE / NATIVE OLLAMA\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure the shared Ollama Connectivity node. Select a vision-capable model; both passes use this model. See the Quick setup note inside Core. Until a model is selected, Core reports **Model not configured**. The local URL is the default; remote servers receive your prompts and reference images, so use only a trusted endpoint.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      ],
+      "widgets_values_named": {
+        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE / NATIVE OLLAMA\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure the shared Ollama Connectivity node. Select a vision-capable model; both passes use this model. See the Quick setup note inside Core. Until a model is selected, Core reports **Model not configured**. The local URL is the default; remote servers receive your prompts and reference images, so use only a trusted endpoint.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+      },
+      "color": "#283944",
+      "bgcolor": "#19282f"
+    },
+    {
+      "id": 1789,
+      "type": "SetNode",
+      "pos": [
+        -500,
+        7800
+      ],
+      "size": [
+        210,
+        60
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "*",
+          "type": "*",
+          "links": null
+        }
+      ],
+      "title": "Set_mods",
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "mods"
+      },
+      "widgets_values": [
+        "mods"
+      ],
+      "widgets_values_named": {
+        "Constant": "mods"
+      }
+    }
+  ],
+  "links": [
+    [
+      3373,
+      1781,
+      0,
+      1780,
+      0,
+      "STRING"
+    ],
+    [
+      3374,
+      1781,
+      1,
+      1780,
+      1,
+      "STRING"
+    ],
+    [
+      3375,
+      1781,
+      2,
+      1780,
+      2,
+      "STRING"
+    ],
+    [
+      3376,
+      1781,
+      3,
+      1780,
+      5,
+      "STRING"
+    ],
+    [
+      3377,
+      1782,
+      0,
+      1781,
+      0,
+      "STRING"
+    ],
+    [
+      3378,
+      1782,
+      1,
+      1781,
+      1,
+      "STRING"
+    ],
+    [
+      3379,
+      1782,
+      2,
+      1781,
+      2,
+      "IMAGE"
+    ],
+    [
+      3380,
+      1782,
+      3,
+      1781,
+      3,
+      "STRING"
+    ],
+    [
+      3381,
+      1783,
+      0,
+      1782,
+      0,
+      "DIRECTOR_FLAVOUR"
+    ],
+    [
+      3382,
+      1784,
+      0,
+      1782,
+      1,
+      "H3_DIRECTOR_REFERENCE_CONTEXT"
+    ],
+    [
+      3383,
+      1785,
+      0,
+      1782,
+      2,
+      "OBVPM_BUNDLE"
+    ],
+    [
+      3384,
+      1787,
+      0,
+      1784,
+      0,
+      "OBVPM_BUNDLE"
+    ],
+    [
+      3385,
+      1786,
+      0,
+      1784,
+      1,
+      "H3_REF_MODS"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 55,
+      "title": "Director Prompt [restore]",
+      "bounding": [
+        875.121719849371,
+        7163.49287036256,
+        520,
+        890
+      ],
+      "color": "#2f8459",
+      "flags": {}
+    },
+    {
+      "id": 56,
+      "title": "Director Engine",
+      "bounding": [
+        -74.87828015062905,
+        7163.49287036256,
+        930,
+        1010
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 57,
+      "title": "Director Inputs [restore]",
+      "bounding": [
+        -1154.878280150629,
+        7163.49287036256,
+        1060,
+        1160
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "53d3efa4-a36a-4260-9314-1b84c73b456c",
+        "version": 1,
+        "state": {
+          "lastGroupId": 57,
+          "lastNodeId": 1789,
+          "lastLinkId": 3385,
+          "lastRerouteId": 391
+        },
+        "revision": 0,
+        "config": {},
+        "name": "H3 Director Core · Ollama (obvpm)",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -333.6158192090379,
+            36.33455108971725,
+            139.8000030517578,
+            128
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            3170.5523046382696,
+            24.81050693728224,
+            144.0250015258789,
+            128
+          ]
+        },
+        "inputs": [
+          {
+            "id": "967e6807-1ff1-5695-bdc6-2527f7e58f0e",
+            "name": "system",
+            "type": "STRING",
+            "linkIds": [
+              3370
+            ],
+            "pos": [
+              -217.8158161572801,
+              60.33455108971725
+            ]
+          },
+          {
+            "id": "8251784f-1ba1-5756-a7f6-84a46db0a2b1",
+            "name": "prompt",
+            "type": "STRING",
+            "linkIds": [
+              3369
+            ],
+            "pos": [
+              -217.8158161572801,
+              80.33455108971725
+            ]
+          },
+          {
+            "id": "8c924afc-7366-5859-bc57-44c2f3295336",
+            "name": "llm_images",
+            "type": "IMAGE",
+            "linkIds": [
+              3326
+            ],
+            "pos": [
+              -217.8158161572801,
+              100.33455108971725
+            ]
+          },
+          {
+            "id": "b6c01d98-a3f7-5a62-81ff-25cfe5c6acc1",
+            "name": "director_context",
+            "type": "STRING",
+            "linkIds": [
+              29
+            ],
+            "pos": [
+              -217.8158161572801,
+              120.33455108971725
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "77c250eb-b1e6-55be-97ed-6caf6a9f1d1c",
+            "name": "current_direction",
+            "type": "STRING",
+            "linkIds": [
+              32
+            ],
+            "pos": [
+              3194.5523046382696,
+              48.81050693728224
+            ]
+          },
+          {
+            "id": "76edccdf-8c9c-5954-a6eb-96a5e222525a",
+            "name": "h3_prompt",
+            "type": "STRING",
+            "linkIds": [
+              33
+            ],
+            "pos": [
+              3194.5523046382696,
+              68.81050693728224
+            ]
+          },
+          {
+            "id": "a545fb7b-b5c8-5049-9dee-b349d1ce2587",
+            "name": "analysis_json",
+            "type": "STRING",
+            "linkIds": [
+              34
+            ],
+            "pos": [
+              3194.5523046382696,
+              88.81050693728224
+            ]
+          },
+          {
+            "id": "97262f19-7f39-5bfc-b773-4d019a0c42eb",
+            "name": "validation",
+            "type": "STRING",
+            "linkIds": [
+              38
+            ],
+            "pos": [
+              3194.5523046382696,
+              108.81050693728224
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 3,
+            "type": "H3DirectorAnalysisSnapshot",
+            "pos": [
+              1130,
+              40
+            ],
+            "size": [
+              370,
+              610
+            ],
+            "flags": {},
+            "order": 4,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 3328
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 29
+              },
+              {
+                "localized_name": "materialized",
+                "name": "materialized",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "materialized"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_raw_analysis",
+                "name": "snapshot_raw_analysis",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_raw_analysis"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "snapshot_director_context",
+                "name": "snapshot_director_context",
+                "type": "STRING",
+                "widget": {
+                  "name": "snapshot_director_context"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "links": [
+                  15
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  16
+                ]
+              },
+              {
+                "localized_name": "snapshot_status",
+                "name": "snapshot_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.1",
+              "Node name for S&R": "H3DirectorAnalysisSnapshot"
+            },
+            "widgets_values": [
+              false,
+              "",
+              "",
+              null
+            ],
+            "widgets_values_named": {
+              "materialized": false,
+              "snapshot_raw_analysis": "",
+              "snapshot_director_context": "",
+              "Reset Director Context (clear saved state)": null
+            }
+          },
+          {
+            "id": 8,
+            "type": "H3DirectorResponseValidator",
+            "pos": [
+              2810,
+              40
+            ],
+            "size": [
+              310,
+              180
+            ],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_response",
+                "name": "raw_response",
+                "type": "STRING",
+                "link": 3336
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "link": 13
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 14
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "current_direction",
+                "name": "current_direction",
+                "type": "STRING",
+                "links": [
+                  32
+                ]
+              },
+              {
+                "localized_name": "h3_prompt",
+                "name": "h3_prompt",
+                "type": "STRING",
+                "links": [
+                  33
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  34
+                ]
+              },
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  28
+                ]
+              },
+              {
+                "localized_name": "continuity_info",
+                "name": "continuity_info",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_system",
+                "name": "repair_system",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "repair_prompt",
+                "name": "repair_prompt",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.1",
+              "Node name for S&R": "H3DirectorResponseValidator"
+            }
+          },
+          {
+            "id": 9,
+            "type": "H3DirectorAnalysisCompose",
+            "pos": [
+              1500,
+              40
+            ],
+            "size": [
+              320,
+              140
+            ],
+            "flags": {},
+            "order": 6,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "raw_analysis",
+                "name": "raw_analysis",
+                "type": "STRING",
+                "link": 15
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "link": 16
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  3334
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  3335
+                ]
+              },
+              {
+                "localized_name": "analysis_json",
+                "name": "analysis_json",
+                "type": "STRING",
+                "links": [
+                  13
+                ]
+              },
+              {
+                "localized_name": "director_context",
+                "name": "director_context",
+                "type": "STRING",
+                "links": [
+                  14
+                ]
+              },
+              {
+                "localized_name": "analysis_status",
+                "name": "analysis_status",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.1",
+              "Node name for S&R": "H3DirectorAnalysisCompose"
+            },
+            "widgets_values": [
+              "○ Reference roles: awaiting new analysis"
+            ],
+            "widgets_values_named": {
+              "director_reference_status": "○ Reference roles: awaiting new analysis"
+            }
+          },
+          {
+            "id": 16,
+            "type": "H3DirectorStatus",
+            "pos": [
+              2810,
+              320
+            ],
+            "size": [
+              320,
+              400
+            ],
+            "flags": {},
+            "order": 7,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "link": 28
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "validation",
+                "name": "validation",
+                "type": "STRING",
+                "links": [
+                  38
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.1",
+              "Node name for S&R": "H3DirectorStatus"
+            },
+            "widgets_values": [
+              "IDLE · DIRECT / analysis pending",
+              null,
+              null
+            ],
+            "widgets_values_named": {
+              "Status": "IDLE · DIRECT / analysis pending",
+              "View validation report": null,
+              "View Pass #1 Direction": null
+            }
+          },
+          {
+            "id": 1751,
+            "type": "OllamaImageList_Connectivity",
+            "pos": [
+              160,
+              -230
+            ],
+            "size": [
+              350,
+              180
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "url",
+                "name": "url",
+                "type": "STRING",
+                "widget": {
+                  "name": "url"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "available_models",
+                "name": "available_models",
+                "type": "COMBO",
+                "widget": {
+                  "name": "available_models"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "widget": {
+                  "name": "model"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "url",
+                "name": "url",
+                "type": "STRING",
+                "links": [
+                  3322,
+                  3339
+                ]
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "links": [
+                  3323,
+                  3340
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "OllamaImageList_Connectivity"
+            },
+            "widgets_values": [
+              "http://127.0.0.1:11434",
+              "",
+              ""
+            ],
+            "widgets_values_named": {
+              "url": "http://127.0.0.1:11434",
+              "available_models": "",
+              "model": ""
+            }
+          },
+          {
+            "id": 1752,
+            "type": "OllamaImageList_Options",
+            "pos": [
+              200,
+              50
+            ],
+            "size": [
+              300,
+              610
+            ],
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "use num_ctx",
+                "name": "use_num_ctx",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_num_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "num_ctx",
+                "name": "num_ctx",
+                "type": "INT",
+                "widget": {
+                  "name": "num_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use num_predict",
+                "name": "use_num_predict",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "num_predict",
+                "name": "num_predict",
+                "type": "INT",
+                "widget": {
+                  "name": "num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use temperature",
+                "name": "use_temperature",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use top_p",
+                "name": "use_top_p",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_p",
+                "name": "top_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use top_k",
+                "name": "use_top_k",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_k",
+                "name": "top_k",
+                "type": "INT",
+                "widget": {
+                  "name": "top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use min_p",
+                "name": "use_min_p",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "min_p",
+                "name": "min_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use repeat_penalty",
+                "name": "use_repeat_penalty",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_penalty",
+                "name": "repeat_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use repeat_last_n",
+                "name": "use_repeat_last_n",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_repeat_last_n"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_last_n",
+                "name": "repeat_last_n",
+                "type": "INT",
+                "widget": {
+                  "name": "repeat_last_n"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use seed",
+                "name": "use_seed",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use stop",
+                "name": "use_stop",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "stop",
+                "name": "stop",
+                "type": "STRING",
+                "widget": {
+                  "name": "stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use draft_num_predict",
+                "name": "use_draft_num_predict",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_draft_num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "draft_num_predict",
+                "name": "draft_num_predict",
+                "type": "INT",
+                "widget": {
+                  "name": "draft_num_predict"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "options",
+                "name": "options",
+                "type": "DICT",
+                "links": [
+                  3321
+                ]
+              },
+              {
+                "localized_name": "options_json",
+                "name": "options_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "title": "Ollama Options (images) - Pass#1",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "OllamaImageList_Options"
+            },
+            "widgets_values": [
+              true,
+              49152,
+              false,
+              8192,
+              false,
+              0.45,
+              false,
+              0.9,
+              false,
+              25,
+              false,
+              0,
+              false,
+              1,
+              false,
+              64,
+              true,
+              42,
+              "fixed",
+              false,
+              "",
+              false,
+              0
+            ],
+            "widgets_values_named": {
+              "use_num_ctx": true,
+              "num_ctx": 49152,
+              "use_num_predict": false,
+              "num_predict": 8192,
+              "use_temperature": false,
+              "temperature": 0.45,
+              "use_top_p": false,
+              "top_p": 0.9,
+              "use_top_k": false,
+              "top_k": 25,
+              "use_min_p": false,
+              "min_p": 0,
+              "use_repeat_penalty": false,
+              "repeat_penalty": 1,
+              "use_repeat_last_n": false,
+              "repeat_last_n": 64,
+              "use_seed": true,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "use_stop": false,
+              "stop": "",
+              "use_draft_num_predict": false,
+              "draft_num_predict": 0
+            }
+          },
+          {
+            "id": 1753,
+            "type": "OllamaImageList_Generate",
+            "pos": [
+              540,
+              40
+            ],
+            "size": [
+              400,
+              500
+            ],
+            "flags": {},
+            "order": 8,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "options",
+                "name": "options",
+                "shape": 7,
+                "type": "DICT",
+                "link": 3321
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "shape": 7,
+                "type": "IMAGE",
+                "link": 3326
+              },
+              {
+                "localized_name": "url",
+                "name": "url",
+                "type": "STRING",
+                "widget": {
+                  "name": "url"
+                },
+                "link": 3322
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "widget": {
+                  "name": "model"
+                },
+                "link": 3323
+              },
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "widget": {
+                  "name": "system"
+                },
+                "link": 3371
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "widget": {
+                  "name": "prompt"
+                },
+                "link": 3372
+              },
+              {
+                "localized_name": "options_json",
+                "name": "options_json",
+                "type": "STRING",
+                "widget": {
+                  "name": "options_json"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "format_json",
+                "name": "format_json",
+                "type": "STRING",
+                "widget": {
+                  "name": "format_json"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "think",
+                "name": "think",
+                "type": "COMBO",
+                "widget": {
+                  "name": "think"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "unload_after_response",
+                "name": "unload_after_response",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "unload_after_response"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "keep_alive",
+                "name": "keep_alive",
+                "type": "STRING",
+                "widget": {
+                  "name": "keep_alive"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "timeout_seconds",
+                "name": "timeout_seconds",
+                "type": "INT",
+                "widget": {
+                  "name": "timeout_seconds"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "debug",
+                "name": "debug",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "debug"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  3328
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "metrics",
+                "name": "metrics",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "image_manifest_json",
+                "name": "image_manifest_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "OllamaImageList_Generate"
+            },
+            "widgets_values": [
+              "http://127.0.0.1:11434",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "off",
+              false,
+              "5m",
+              240,
+              false
+            ],
+            "widgets_values_named": {
+              "url": "http://127.0.0.1:11434",
+              "model": "",
+              "system": "",
+              "prompt": "",
+              "options_json": "",
+              "format_json": "",
+              "think": "off",
+              "unload_after_response": false,
+              "keep_alive": "5m",
+              "timeout_seconds": 240,
+              "debug": false
+            }
+          },
+          {
+            "id": 1754,
+            "type": "OllamaImageList_Options",
+            "pos": [
+              1920,
+              40
+            ],
+            "size": [
+              300,
+              610
+            ],
+            "flags": {},
+            "order": 2,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "use num_ctx",
+                "name": "use_num_ctx",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_num_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "num_ctx",
+                "name": "num_ctx",
+                "type": "INT",
+                "widget": {
+                  "name": "num_ctx"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use num_predict",
+                "name": "use_num_predict",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "num_predict",
+                "name": "num_predict",
+                "type": "INT",
+                "widget": {
+                  "name": "num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use temperature",
+                "name": "use_temperature",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "temperature",
+                "name": "temperature",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "temperature"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use top_p",
+                "name": "use_top_p",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_p",
+                "name": "top_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "top_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use top_k",
+                "name": "use_top_k",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "top_k",
+                "name": "top_k",
+                "type": "INT",
+                "widget": {
+                  "name": "top_k"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use min_p",
+                "name": "use_min_p",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "min_p",
+                "name": "min_p",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "min_p"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use repeat_penalty",
+                "name": "use_repeat_penalty",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_penalty",
+                "name": "repeat_penalty",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "repeat_penalty"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use repeat_last_n",
+                "name": "use_repeat_last_n",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_repeat_last_n"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "repeat_last_n",
+                "name": "repeat_last_n",
+                "type": "INT",
+                "widget": {
+                  "name": "repeat_last_n"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use seed",
+                "name": "use_seed",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use stop",
+                "name": "use_stop",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "stop",
+                "name": "stop",
+                "type": "STRING",
+                "widget": {
+                  "name": "stop"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "use draft_num_predict",
+                "name": "use_draft_num_predict",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "use_draft_num_predict"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "draft_num_predict",
+                "name": "draft_num_predict",
+                "type": "INT",
+                "widget": {
+                  "name": "draft_num_predict"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "options",
+                "name": "options",
+                "type": "DICT",
+                "links": [
+                  3331
+                ]
+              },
+              {
+                "localized_name": "options_json",
+                "name": "options_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "title": "Ollama Options (images) - Pass#2",
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "OllamaImageList_Options"
+            },
+            "widgets_values": [
+              true,
+              49152,
+              false,
+              4096,
+              false,
+              0.5,
+              false,
+              0.95,
+              false,
+              25,
+              false,
+              0,
+              false,
+              1.05,
+              false,
+              64,
+              true,
+              42,
+              "fixed",
+              false,
+              "",
+              false,
+              0
+            ],
+            "widgets_values_named": {
+              "use_num_ctx": true,
+              "num_ctx": 49152,
+              "use_num_predict": false,
+              "num_predict": 4096,
+              "use_temperature": false,
+              "temperature": 0.5,
+              "use_top_p": false,
+              "top_p": 0.95,
+              "use_top_k": false,
+              "top_k": 25,
+              "use_min_p": false,
+              "min_p": 0,
+              "use_repeat_penalty": false,
+              "repeat_penalty": 1.05,
+              "use_repeat_last_n": false,
+              "repeat_last_n": 64,
+              "use_seed": true,
+              "seed": 42,
+              "control_after_generate": "fixed",
+              "use_stop": false,
+              "stop": "",
+              "use_draft_num_predict": false,
+              "draft_num_predict": 0
+            }
+          },
+          {
+            "id": 1756,
+            "type": "OllamaImageList_Generate",
+            "pos": [
+              2310,
+              40
+            ],
+            "size": [
+              400,
+              500
+            ],
+            "flags": {},
+            "order": 9,
+            "mode": 0,
+            "showAdvanced": true,
+            "inputs": [
+              {
+                "localized_name": "options",
+                "name": "options",
+                "shape": 7,
+                "type": "DICT",
+                "link": 3331
+              },
+              {
+                "localized_name": "images",
+                "name": "images",
+                "shape": 7,
+                "type": "IMAGE",
+                "link": null
+              },
+              {
+                "localized_name": "url",
+                "name": "url",
+                "type": "STRING",
+                "widget": {
+                  "name": "url"
+                },
+                "link": 3339
+              },
+              {
+                "localized_name": "model",
+                "name": "model",
+                "type": "STRING",
+                "widget": {
+                  "name": "model"
+                },
+                "link": 3340
+              },
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "widget": {
+                  "name": "system"
+                },
+                "link": 3334
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "widget": {
+                  "name": "prompt"
+                },
+                "link": 3335
+              },
+              {
+                "localized_name": "options_json",
+                "name": "options_json",
+                "type": "STRING",
+                "widget": {
+                  "name": "options_json"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "format_json",
+                "name": "format_json",
+                "type": "STRING",
+                "widget": {
+                  "name": "format_json"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "think",
+                "name": "think",
+                "type": "COMBO",
+                "widget": {
+                  "name": "think"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "unload_after_response",
+                "name": "unload_after_response",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "unload_after_response"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "keep_alive",
+                "name": "keep_alive",
+                "type": "STRING",
+                "widget": {
+                  "name": "keep_alive"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "timeout_seconds",
+                "name": "timeout_seconds",
+                "type": "INT",
+                "widget": {
+                  "name": "timeout_seconds"
+                },
+                "link": null
+              },
+              {
+                "localized_name": "debug",
+                "name": "debug",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "debug"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "response",
+                "name": "response",
+                "type": "STRING",
+                "links": [
+                  3336
+                ]
+              },
+              {
+                "localized_name": "thinking",
+                "name": "thinking",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "raw_json",
+                "name": "raw_json",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "metrics",
+                "name": "metrics",
+                "type": "STRING",
+                "links": []
+              },
+              {
+                "localized_name": "image_manifest_json",
+                "name": "image_manifest_json",
+                "type": "STRING",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "ollama-image-list",
+              "ver": "0325ac050ffdcba22dd58343256a430f4e3dfb21",
+              "Node name for S&R": "OllamaImageList_Generate"
+            },
+            "widgets_values": [
+              "http://127.0.0.1:11434",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "off",
+              true,
+              "5m",
+              240,
+              false
+            ],
+            "widgets_values_named": {
+              "url": "http://127.0.0.1:11434",
+              "model": "",
+              "system": "",
+              "prompt": "",
+              "options_json": "",
+              "format_json": "",
+              "think": "off",
+              "unload_after_response": true,
+              "keep_alive": "5m",
+              "timeout_seconds": 240,
+              "debug": false
+            }
+          },
+          {
+            "id": 1776,
+            "type": "H3DirectorVRAMHandoff",
+            "pos": [
+              -170,
+              50
+            ],
+            "size": [
+              340,
+              100
+            ],
+            "flags": {},
+            "order": 10,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "link": 3370
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "link": 3369
+              },
+              {
+                "localized_name": "enabled",
+                "name": "enabled",
+                "type": "BOOLEAN",
+                "widget": {
+                  "name": "enabled"
+                },
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "system",
+                "name": "system",
+                "type": "STRING",
+                "links": [
+                  3371
+                ]
+              },
+              {
+                "localized_name": "prompt",
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  3372
+                ]
+              },
+              {
+                "localized_name": "diagnostics",
+                "name": "diagnostics",
+                "type": "STRING",
+                "links": null
+              }
+            ],
+            "properties": {
+              "cnr_id": "h3-obvpm-director",
+              "ver": "0.7.1",
+              "Node name for S&R": "H3DirectorVRAMHandoff"
+            },
+            "widgets_values": [
+              true
+            ],
+            "widgets_values_named": {
+              "enabled": true
+            }
+          },
+          {
+            "id": 1777,
+            "type": "MarkdownNote",
+            "pos": [
+              -310,
+              280
+            ],
+            "size": [
+              350,
+              530
+            ],
+            "flags": {},
+            "order": 3,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [],
+            "title": "Ollama · Quick setup",
+            "properties": {},
+            "widgets_values": [
+              "## Native Ollama · Quick setup\n\nExperimental v0.7.1-dev.5 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+            ],
+            "widgets_values_named": {
+              "text": "## Native Ollama · Quick setup\n\nExperimental v0.7.1-dev.5 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+            },
+            "color": "#283944",
+            "bgcolor": "#19282f"
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 29,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 3,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 13,
+            "origin_id": 9,
+            "origin_slot": 2,
+            "target_id": 8,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 14,
+            "origin_id": 9,
+            "origin_slot": 3,
+            "target_id": 8,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 15,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 9,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 16,
+            "origin_id": 3,
+            "origin_slot": 1,
+            "target_id": 9,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 32,
+            "origin_id": 8,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 33,
+            "origin_id": 8,
+            "origin_slot": 1,
+            "target_id": -20,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 34,
+            "origin_id": 8,
+            "origin_slot": 2,
+            "target_id": -20,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 38,
+            "origin_id": 16,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 28,
+            "origin_id": 8,
+            "origin_slot": 3,
+            "target_id": 16,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 3321,
+            "origin_id": 1752,
+            "origin_slot": 0,
+            "target_id": 1753,
+            "target_slot": 0,
+            "type": "DICT"
+          },
+          {
+            "id": 3322,
+            "origin_id": 1751,
+            "origin_slot": 0,
+            "target_id": 1753,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 3323,
+            "origin_id": 1751,
+            "origin_slot": 1,
+            "target_id": 1753,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 3326,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 1753,
+            "target_slot": 1,
+            "type": "IMAGE"
+          },
+          {
+            "id": 3328,
+            "origin_id": 1753,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 3331,
+            "origin_id": 1754,
+            "origin_slot": 0,
+            "target_id": 1756,
+            "target_slot": 0,
+            "type": "DICT"
+          },
+          {
+            "id": 3334,
+            "origin_id": 9,
+            "origin_slot": 0,
+            "target_id": 1756,
+            "target_slot": 4,
+            "type": "STRING"
+          },
+          {
+            "id": 3335,
+            "origin_id": 9,
+            "origin_slot": 1,
+            "target_id": 1756,
+            "target_slot": 5,
+            "type": "STRING"
+          },
+          {
+            "id": 3336,
+            "origin_id": 1756,
+            "origin_slot": 0,
+            "target_id": 8,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 3339,
+            "origin_id": 1751,
+            "origin_slot": 0,
+            "target_id": 1756,
+            "target_slot": 2,
+            "type": "STRING"
+          },
+          {
+            "id": 3340,
+            "origin_id": 1751,
+            "origin_slot": 1,
+            "target_id": 1756,
+            "target_slot": 3,
+            "type": "STRING"
+          },
+          {
+            "id": 3369,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 1776,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 3370,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 1776,
+            "target_slot": 0,
+            "type": "STRING"
+          },
+          {
+            "id": 3371,
+            "origin_id": 1776,
+            "origin_slot": 0,
+            "target_id": 1753,
+            "target_slot": 4,
+            "type": "STRING"
+          },
+          {
+            "id": 3372,
+            "origin_id": 1776,
+            "origin_slot": 1,
+            "target_id": 1753,
+            "target_slot": 5,
+            "type": "STRING"
+          }
+        ],
+        "extra": {
+          "pixaromaGroups": []
+        }
+      }
+    ]
+  },
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.1556928154274173,
+      "offset": [
+        1009.7814172400429,
+        -7087.299277070562
+      ]
+    }
+  },
+  "version": 0.4
+}

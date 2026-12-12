@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.7.1 — Multi-Backend Director
+
+- Adopt the maintainer-tested native Ollama layout: shared Connectivity and independent Options inside Core, internal VRAM Handoff, model-default sampling, 240-second timeouts.
+- Align all four portable workspaces, refresh their Quick Start / Quick setup notes and clear saved private state.
+- Distinguish missing model IDs and missing endpoints from incompatible Core wiring for OpenAI-compatible and native Ollama generators.
+- Restore the previous default image sizing and defer Adaptive Vision Budget integration. Prototype node IDs remain available for dev3/dev4 graph compatibility.
+- Document experimental OpenAI setup and the lack of an official OpenAI API live test; link the separately published OBVPM partial-execution hotfix.
+- Retain the dev3 participating-cast fix, API transport and native Ollama support without changing prompt skills or validator rules.
+- Document informal model observations, quantization and sampling trade-offs; no universal sampling settings are prescribed.
+
+## v0.7.1-dev4 — local development
+
+- Add local vision family detection and Economy/Balanced/High profiles with experimental Adaptive local Ollama headroom checks.
+- Add a Director-owned optional VRAM Cleanup barrier before the local request builder; no additional cleanup nodepack dependency.
+- Default native Ollama to local Auto/Adaptive, llama.cpp to Generic/Balanced, and remote/custom workspaces to unscaled source images. Remote Ollama Auto skips both local cleanup and additional image scaling.
+- Preserve dev3 manual settings, legacy node IDs, native H3 conditioning, prompt skills and validator behavior.
+- Report the effective vision profile and its decision in captured Director Status. See DEV_OLLAMA_VISION.md for limitations.
+
+## v0.7.1-dev3 — local development
+
+- Integrate the tested native Ollama Core status and participating cast hotfixes on dev2.
+- Add optional backend-independent Director-only image pixel caps with unchanged defaults.
+- Add a sanitized native Ollama bundle workspace with shared connectivity, independent options and unload after the Composer.
+- Keep existing examples, prompt skills and validation severity unchanged. See DEV_OLLAMA_VISION.md for test limitations.
+
 ## v0.7.0 — Context-Aware Directing
 
 - Consolidate the Director and development reference-context packages into one node pack; retain existing node IDs and legacy socket layouts.

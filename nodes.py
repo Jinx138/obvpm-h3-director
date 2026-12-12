@@ -5,11 +5,12 @@
 import gc
 from .audio_context import timeline_audio_context, append_audio_context
 from .character_contract import unpack_prepared_context, prepared_brief, align_endpoint_reference_map, scene_guidance_prompt, retention_guidance_prompt, retention_mismatches
-from .character_contract import (merge_character_inputs, character_brief, analyst_context, analyst_system as character_analyst_system, resolve_cast_subjects, cast_allowed_subjects, composer_system as character_composer_system, validate_cast_definitions)
+from .character_contract import (merge_character_inputs, character_brief, analyst_context, analyst_system as character_analyst_system, resolve_cast_subjects, complete_participating_cast, cast_allowed_subjects, composer_system as character_composer_system, validate_cast_definitions)
 import json
 import re
 
 import numpy as np
+from .vision_budget import PICTURE_MAX_PIXELS as VISION_MAX_PIXELS, BOUNDARY_MAX_PIXELS as BOUNDARY_VISION_MAX_PIXELS, normalize_vision_budget, normalize_vision_settings, deferred_vision_budget, resolve_profile, limit_vision_image as _limit_vision_image
 from .continuity import (
     boundary_frame_index,
     narrative_boundary_frame_index,
@@ -237,36 +238,6 @@ def _pil_to_comfy_tensor(image):
 # Vision handoff ONLY: keep source IMAGE tensors untouched for OBVPM/H3.
 # Numbered Pictures retain their established budget. Boundary previews convey
 # seam geometry and cast presence, not native H3 reference detail.
-VISION_MAX_PIXELS = 1_000_000
-BOUNDARY_VISION_MAX_PIXELS = 250_000
-
-
-def _limit_vision_image(image, max_pixels=VISION_MAX_PIXELS):
-    """Downscale a Comfy IMAGE [B,H,W,C] without ever upscaling or mutating it.
-
-    Return (image, info). The caller's original IMAGE remains byte-identical.
-    Non-IMAGE test doubles are passed through unchanged for compatibility.
-    """
-    if not hasattr(image, "shape") or len(image.shape) != 4:
-        return image, None
-    batch, height, width, channels = map(int, image.shape)
-    if height <= 0 or width <= 0 or batch <= 0 or channels not in (1, 3, 4):
-        return image, None
-    if height * width <= max_pixels:
-        return image, {"from": [width, height], "to": [width, height], "scaled": False}
-    import math
-    scale = math.sqrt(max_pixels / (height * width))
-    target_width = max(1, int(width * scale))
-    target_height = max(1, int(height * scale))
-    # Floor rounding yields <= cap for all valid IMAGE dimensions.
-    import torch.nn.functional as F
-    resized = F.interpolate(
-        image.permute(0, 3, 1, 2).contiguous(),
-        size=(target_height, target_width), mode="area",
-    ).permute(0, 2, 3, 1).contiguous()
-    return resized, {"from": [width, height], "to": [target_width, target_height], "scaled": True}
-
-
 def _normalize_hunting(value):
     """Interpret OBVPM wildcard Unbundle bool without treating 'False' as true."""
     if value is None:
@@ -619,6 +590,11 @@ class H3DirectorRequestBuilder:
         reference_map = []
         if _prepared_context is not None:
             connected, director_characters, reference_map = unpack_prepared_context(_prepared_context)
+        # Guard logical Picture slots, not the general-purpose vision scaler.
+        for slot, image in connected:
+            shape = getattr(image, "shape", ())
+            if len(shape) == 4 and int(shape[0]) != 1:
+                raise ValueError(f"Picture {slot}: expected one image, not a batch of {shape[0]} frames. Select one frame or make a composite image before connecting it.")
         picture_slots = [slot for slot, _ in connected]
         llm_images = [pic for _, pic in connected]
 
@@ -665,6 +641,17 @@ class H3DirectorRequestBuilder:
         # Scale only the outgoing vision list; no transformations are applied to
         # the user's original numbered IMAGE nodes or H3 generation inputs.
         vision_sizing = list(_prepared_context.get("vision_sizing", [])) if _prepared_context is not None else []
+        settings = normalize_vision_settings(_prepared_context.get("vision_budget") if _prepared_context is not None else None)
+        deferred = deferred_vision_budget(settings)
+        profile_info = None
+        if deferred:
+            budget, profile_info = resolve_profile(settings, len(llm_images))
+            vision_sizing = []
+            print("[H3 Director] Vision Budget: " + profile_info['profile'] + " / " + profile_info['quality']
+                  + f" | {len(llm_images)} image(s) | {budget['picture_max_pixels']} / {budget['boundary_max_pixels']} px | "
+                  + profile_info['reason'])
+        else:
+            budget = settings
         reduced_images = []
         endpoint_labels = {}
         for role, ep in (("start", start_summary), ("target", target_summary)):
@@ -675,11 +662,11 @@ class H3DirectorRequestBuilder:
             if ep.get("narrative_llm_image_position") and ep["narrative_llm_image_position"] != ep.get("llm_image_position"):
                 endpoint_labels[ep["narrative_llm_image_position"]] = role + "_narrative_boundary"
         for index, image in enumerate(llm_images):
-            if _prepared_context is not None and index < len(picture_slots):
+            if _prepared_context is not None and not deferred and index < len(picture_slots):
                 reduced_images.append(image)
                 continue
             is_picture = index < len(picture_slots)
-            cap = VISION_MAX_PIXELS if is_picture else BOUNDARY_VISION_MAX_PIXELS
+            cap = budget["picture_max_pixels"] if is_picture else budget["boundary_max_pixels"]
             reduced, dimensions = _limit_vision_image(image, max_pixels=cap)
             reduced_images.append(reduced)
             if dimensions is not None:
@@ -688,9 +675,10 @@ class H3DirectorRequestBuilder:
                 vision_sizing.append({"source": label, **dimensions})
         llm_images = reduced_images
         continuity["vision_input_scaling"] = {
-            "max_pixels_per_image": VISION_MAX_PIXELS,
-            "max_pixels_per_boundary_image": BOUNDARY_VISION_MAX_PIXELS,
+            "max_pixels_per_image": budget["picture_max_pixels"],
+            "max_pixels_per_boundary_image": budget["boundary_max_pixels"],
             "images": vision_sizing,
+            **({"profile": profile_info} if profile_info is not None else {}),
         }
 
         # Internal continuity state retains the materialized endpoint data for provenance.
@@ -930,6 +918,42 @@ class H3DirectorVRAMHandoff:
         return (str(system or ""), str(prompt or ""), json.dumps(info, ensure_ascii=False, indent=2))
 
 
+class H3DirectorVRAMCleanup:
+    """Optional local cleanup barrier before the Analyst request is built."""
+    CATEGORY = "obvpm/director"
+    FUNCTION = "cleanup"
+    RETURN_TYPES = ("H3_DIRECTOR_REFERENCE_CONTEXT",)
+    RETURN_NAMES = ("reference_context",)
+    DESCRIPTION = ("Release ComfyUI-managed models and cache before the local Analyst request "
+                   "and its Adaptive Vision Budget check. Passes the reference context unchanged. "
+                   "Disable for separate GPUs or remote backends.")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "reference_context": ("H3_DIRECTOR_REFERENCE_CONTEXT",),
+            "enabled": ("BOOLEAN", {"default": True, "tooltip": "Unload ComfyUI-managed models and clear cache before local analysis. OFF passes the reference context unchanged."}),
+        }, "optional": {
+            "url": ("STRING", {"forceInput": True, "tooltip": "Optional Analyst Ollama URL. Non-loopback endpoints skip local cleanup."}),
+        }}
+
+    @classmethod
+    def IS_CHANGED(cls, **kwargs):
+        return float("nan")
+
+    def cleanup(self, reference_context, enabled=True, url=None):
+        from .vision_profiles import loopback
+        settings = normalize_vision_settings(reference_context.get("vision_budget"))
+        environment = settings.get("environment")
+        remote = environment in ("Ollama Remote", "Remote / Custom")
+        actual_url = url if url is not None else settings.get("url")
+        if actual_url and not loopback(actual_url):
+            remote = True
+        if enabled and not remote:
+            _free_comfy_vram_for_external_llm()
+        return (reference_context,)
+
+
 class H3DirectorAnalysisSnapshot:
     """Persist Pass #1 and its exact Director context independently of Pass #2.
 
@@ -1142,6 +1166,12 @@ class H3DirectorAnalysisCompose:
         cast_subjects, cast_issues = resolve_cast_subjects(analysis_obj, ctx.get("director_characters") or [])
         if cast_issues:
             ctx.setdefault("reference_binding_issues", []).extend(cast_issues)
+        restored_cast = complete_participating_cast(
+            analysis_obj, ctx.get("director_characters") or [], cast_subjects)
+        if restored_cast:
+            ctx.setdefault("reference_binding_issues", []).extend(
+                "Restored participating cast: " + item for item in restored_cast)
+            print("[H3 Director] Cast normalized: " + ", ".join(restored_cast))
         picture_roles = resolve_reference_roles(analysis_obj, ctx)
         reference_binding_issues = reconcile_subject_references(
             analysis_obj, ctx, picture_roles)
@@ -1448,7 +1478,7 @@ class H3DirectorResponseValidator:
             required_actions=effective_actions,
         )
 
-        problems.extend(validate_cast_definitions(prompt, analysis_for_refs))
+        problems.extend(validate_cast_definitions(prompt, analysis_for_refs, ctx.get("director_characters") or []))
         # Current user-selected retention is checked, not silently rewritten.
         for issue in retention_mismatches(prompt, analysis_for_refs, ctx.get("reference_roles")):
             problems.append(ValidationWarning(issue))
@@ -1767,8 +1797,10 @@ print(f"[H3 Prompt Composer] prompt skill loaded: {SKILL_VERSION}")
 
 
 from .director_status import H3DirectorStatus
+from .openai_generate import H3DirectorOpenAIGenerate
 
 NODE_CLASS_MAPPINGS = {
+    "H3DirectorOpenAIGenerate": H3DirectorOpenAIGenerate,
     "H3DirectorStatus": H3DirectorStatus,
     "H3DirectorFlavour": H3DirectorFlavour,
     "H3DirectorRequestBuilder": H3DirectorRequestBuilder,
@@ -1776,6 +1808,7 @@ NODE_CLASS_MAPPINGS = {
     "H3DirectorContextRequestBuilderVanilla": H3DirectorContextRequestBuilderVanilla,
     "H3DirectorContextRequestBuilderBundle": H3DirectorContextRequestBuilderBundle,
     "H3DirectorVRAMHandoff": H3DirectorVRAMHandoff,
+    "H3DirectorVRAMCleanup": H3DirectorVRAMCleanup,
     "H3DirectorAnalysisSnapshot": H3DirectorAnalysisSnapshot,
     "H3DirectorContextReset": H3DirectorContextReset,
     "H3DirectorAnalysisCompose": H3DirectorAnalysisCompose,
@@ -1785,6 +1818,7 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "H3DirectorOpenAIGenerate": "H3 Director OpenAI-Compatible Generate (obvpm)",
     "H3DirectorStatus": "H3 Director Status (obvpm)",
     "H3DirectorFlavour": "H3 Director Flavour (obvpm)",
     "H3DirectorRequestBuilder": "H3 Director Request Builder (obvpm)",
@@ -1792,6 +1826,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "H3DirectorContextRequestBuilderVanilla": "H3 Director Context Request Builder",
     "H3DirectorContextRequestBuilderBundle": "H3 Director Context Request Builder · Bundle (obvpm)",
     "H3DirectorVRAMHandoff": "H3 Director VRAM Handoff (obvpm)",
+    "H3DirectorVRAMCleanup": "H3 Director VRAM Cleanup (obvpm)",
     "H3DirectorAnalysisSnapshot": "H3 Director Analysis Snapshot (obvpm)",
     "H3DirectorContextReset": "H3 Director Reset Context (obvpm)",
     "H3DirectorAnalysisCompose": "H3 Director Analysis → Compose (obvpm)",

@@ -8,9 +8,10 @@ import re
 from PIL import Image
 from .refmod_context import inspect_stack, _parse_state
 from .character_contract import normalize_retention
+from .vision_budget import TYPE as VISION_BUDGET_TYPE, PICTURE_MAX_PIXELS, normalize_vision_budget, limit_vision_image, normalize_vision_settings, deferred_vision_budget
 
 TYPE='H3_DIRECTOR_REFERENCE_CONTEXT'
-CAP=1_000_000
+CAP=PICTURE_MAX_PIXELS
 PURPOSES=('auto','identity anchor','current outfit','styling','body proportions','body detail','stance / pose','general reference')
 SCENE_ROLES=('auto','environment','object','style','end_keyframe','target_perspective','storyboard','loose_reference','composition_anchor','first_frame','middle_frame')
 BUNDLE_TYPE='OBVPM_BUNDLE'
@@ -32,18 +33,15 @@ def unpack_image_bundle(bundle):
 
 
 
-def scale_picture(image):
+def scale_picture(image, max_pixels=CAP):
     if not hasattr(image,'shape') or len(image.shape)!=4:
         raise ValueError('Expected ComfyUI IMAGE [B,H,W,C].')
     b,h,w,c=map(int,image.shape)
-    if b!=1 or min(h,w)<1 or c not in (1,3,4):
-        raise ValueError('Each Picture socket expects one valid image, not a batch.')
-    nw,nh=w,h
-    if h*w>CAP:
-        import torch.nn.functional as F
-        scale=math.sqrt(CAP/(h*w)); nw=max(1,int(w*scale)); nh=max(1,int(h*scale))
-        image=F.interpolate(image.permute(0,3,1,2).contiguous(),size=(nh,nw),mode='area').permute(0,2,3,1).contiguous()
-    return image,{'from':[w,h],'to':[nw,nh],'scaled':(w,h)!=(nw,nh)}
+    if b!=1:
+        raise ValueError(f'Each Picture socket expects one valid image, not a batch of {b} frames. Select one frame or make a composite image.')
+    if min(h,w)<1 or c not in (1,3,4):
+        raise ValueError('Each Picture socket expects a valid image with 1, 3 or 4 channels.')
+    return limit_vision_image(image, max_pixels)
 
 
 def preview(image):
@@ -108,7 +106,9 @@ def item_role(target,purpose):
     return 'auto'
 
 
-def build_context(mods=None,prompt_hint='',editor_state='{}',use_refmods=True,pictures=None,previews=True):
+def build_context(mods=None,prompt_hint='',editor_state='{}',use_refmods=True,pictures=None,previews=True,vision_budget=None):
+    budget=normalize_vision_settings(vision_budget)
+    deferred=deferred_vision_budget(budget)
     warnings=[];errors=[];state=_parse_state(editor_state,warnings)
     ctx,_,ui=inspect_stack([] if mods is None else mods,prompt_hint,editor_state,True,with_previews=previews)
     warnings.extend(w for w in ctx['warnings'] if w!='No active RefMods in the input stack.')
@@ -148,7 +148,7 @@ def build_context(mods=None,prompt_hint='',editor_state='{}',use_refmods=True,pi
     if not isinstance(items,dict):items={}
     items=dict(items); occurrences={}
     for label,slot in enumerate(sorted(pictures),1):
-        try:im,dim=scale_picture(pictures[slot])
+        try:im,dim=scale_picture(pictures[slot], 0 if deferred else budget['picture_max_pixels'])
         except ValueError as e:raise ValueError(f'picture_{slot}: {e}') from e
         images[label]=im
         fp=picture_fingerprint(pictures[slot]);occurrences[fp]=occurrences.get(fp,0)+1
@@ -208,8 +208,9 @@ def build_context(mods=None,prompt_hint='',editor_state='{}',use_refmods=True,pi
         elif len(selected)>1:warnings.append(f'{name}: mixed Picture retention; Director combines trait-level instructions in one Subject marker.')
     status='\n'.join([f'{"ERROR" if errors else "READY WITH WARNINGS" if warnings else "READY"} | {len(characters)} character(s) | {len(mapping)} picture(s)',
         *[f'picture_{r["input_slot"]} -> <Picture {r["picture"]}> | {r["label"] or r["role"]} | {r["purpose"]}' for r in mapping],
+        *(['INFO: Vision profile resolved with all boundary frames at Request Builder.'] if deferred else []),
         *['ERROR: '+x for x in errors],*['WARNING: '+x for x in warnings],*['INFO: '+x for x in ctx['info']]])
-    payload={'schema':'h3_director_reference_context','schema_version':1,'images':images,'characters':characters,'reference_map':mapping,'vision_sizing':sizing,'errors':errors,'warnings':warnings}
+    payload={'schema':'h3_director_reference_context','schema_version':1,'images':images,'characters':characters,'reference_map':mapping,'vision_sizing':sizing,'vision_budget':budget,'errors':errors,'warnings':warnings}
     ui.update(status=status,enabled=bool(use_refmods),references=rows,reference_map=ui_map,characters=characters,picture_options=slot_options, picture_schema=2, migrated_items=items if legacy else None, migration_source=editor_state if legacy else None)
     return payload,status,ui
 
@@ -225,15 +226,16 @@ class H3DirectorContextPrepare:
             'optional':{'mods':('H3_REF_MODS',{'tooltip':'Optional final RefMod Picker stack. In the portable OBVPM workspace use Set_mods / Get_mods; keep the native H3 Apply branch connected. Prefer audio_weight = 0.'}),
              'prompt_hint':('STRING',{'forceInput':True,'tooltip':'Optional fallback description for a single RefMod when its own hint is missing.'}),
              **{f'picture_{i}':('IMAGE',{'tooltip':f'Physical input {i}. Assign its role in Edit Pictures; branch the same image to the matching native H3 reference slot. Check the compact Picture label in Reference Map.'}) for i in range(1,10)},
-             'ref_images_bundle':(BUNDLE_TYPE,{'tooltip':'Optional legacy OBVPM h3_ref_images input. Leave disconnected in Vanilla. Use either the bundle or manual Pictures, never both. For a compact OBVPM node use Context Prepare · Bundle.'})}}
-    def build(self,use_refmods=True,editor_state='{}',mods=None,prompt_hint='',ref_images_bundle=None,**kwargs):
+             'ref_images_bundle':(BUNDLE_TYPE,{'tooltip':'Optional legacy OBVPM h3_ref_images input. Leave disconnected in Vanilla. Use either the bundle or manual Pictures, never both. For a compact OBVPM node use Context Prepare · Bundle.'}),
+             'vision_budget':(VISION_BUDGET_TYPE,{'tooltip':'Optional H3 Director Vision Budget. Disconnected preserves the original 1 MP Picture / 0.25 MP boundary limits. Not a model vision-token budget.'})}}
+    def build(self,use_refmods=True,editor_state='{}',mods=None,prompt_hint='',ref_images_bundle=None,vision_budget=None,**kwargs):
         pictures={i:kwargs.get(f'picture_{i}') for i in range(1,10)}
         source='Manual Pictures'
         if ref_images_bundle is not None:
             if any(v is not None for v in pictures.values()):
                 raise ValueError('Choose one reference source: disconnect manual Picture inputs when using ref_images_bundle.')
             pictures=unpack_image_bundle(ref_images_bundle);source='OBVPM Bundle'
-        p,s,u=build_context(mods,prompt_hint,editor_state,use_refmods,pictures)
+        p,s,u=build_context(mods,prompt_hint,editor_state,use_refmods,pictures,vision_budget=vision_budget)
         u['reference_source']=source
         return {'ui':{'context_prepare_ui':[json.dumps(u,ensure_ascii=False)]},'result':(p,s)}
 

@@ -124,6 +124,89 @@ def resolve_cast_subjects(analysis, characters):
     return resolved,issues
 
 
+def _positive_subject_id(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int) and value > 0:
+        return value
+    if isinstance(value, str) and value.isdigit() and int(value) > 0:
+        return int(value)
+    return None
+
+
+def participating_cast(analysis, characters):
+    """Use explicit current cast IDs, not name substrings or track order.
+
+    Loaded references are available assets, not an instruction to put every
+    character in the shot. Exact actor IDs in current performance tracks are
+    evidence of participation; a missing track is not proof of absence.
+    """
+    by_id = {c['character_id']: c for c in characters
+             if c.get('refmod_visual') or c.get('pictures')}
+    return {t['actor_id']: by_id[t['actor_id']]
+            for t in analysis.get('performance_tracks') or []
+            if isinstance(t, dict) and isinstance(t.get('actor_id'), str)
+            and t['actor_id'] in by_id}
+
+
+def complete_participating_cast(analysis, characters, resolved):
+    """Restore an omitted cast identity using current, explicit metadata only.
+
+    Keep all existing Subject IDs. Do not invent a Picture, assign a loaded
+    but unused character, or reinterpret a conflicting Subject claim.
+    """
+    required = participating_cast(analysis, characters)
+    if not required:
+        return []
+    subjects = analysis.setdefault('subjects', [])
+    rows = [s for s in subjects if isinstance(s, dict)]
+    tracks = [t for t in analysis.get('performance_tracks') or [] if isinstance(t, dict)]
+    occupied = {n for s in rows if (n := _positive_subject_id(s.get('subject'))) is not None}
+    reserved = occupied | {n for t in tracks if (n := _positive_subject_id(t.get('reference_subject'))) is not None}
+    restored = []
+    for cid, c in required.items():
+        own_tracks = [t for t in tracks if t.get('actor_id') == cid]
+        existing = [n for n, owner in resolved.items() if owner['character_id'] == cid]
+        if len(existing) == 1:
+            # Fill a missing pointer; do not overwrite a contradictory one.
+            for t in own_tracks:
+                if t.get('reference_subject') is None:
+                    t['reference_subject'] = existing[0]
+            continue
+        if existing:
+            continue
+        pics = {b['picture'] for b in c.get('pictures') or []}
+        # If an unresolved row already claims this identity or owned Picture,
+        # let the validator report ambiguity rather than invent a duplicate.
+        if any(s.get('character_id') == cid
+               or (not c.get('name_is_placeholder') and str(s.get('name') or '').strip().casefold() == c['name'].casefold())
+               or pics.intersection(_positive_subject_id(p) for p in (s.get('source_pictures') or []))
+               for s in rows):
+            continue
+        if any(_positive_subject_id(t.get('reference_subject')) in occupied for t in own_tracks):
+            continue
+        sid = max(reserved, default=0) + 1
+        reserved.add(sid)
+        occupied.add(sid)
+        description = str(c.get('description') or '').strip()
+        name = c['name']
+        if c.get('name_is_placeholder'):
+            # Placeholder slot names are not a person's canonical name.
+            name = ''
+        row = {'subject': sid, 'character_id': cid, 'kind': 'person',
+               'name': name, 'source_pictures': sorted(pics),
+               'description': description, 'importance': 'primary'}
+        if description:
+            row['director_description'] = description
+        subjects.append(row)
+        rows.append(row)
+        resolved[sid] = c
+        for t in own_tracks:
+            t['reference_subject'] = sid
+        restored.append(f'{cid} -> Subject {sid}')
+    return restored
+
+
 def cast_allowed_subjects(allowed_map, cast):
     out=[]
     for n,pics in sorted(allowed_map.items()):
@@ -149,13 +232,28 @@ def composer_system(system, cast):
     return system+'\nCAST: For each allowed cast Subject, preserve its supplied non-placeholder name and director_description as the identity core; append current clothing, styling and accessories from Direction or assigned Pictures. Use its actual required Picture labels when present. RefMod-only characters use natural-language identity descriptions. C1/C2/C3 and RefMod IDs are internal context, not H3 reference labels.\n'
 
 
-def validate_cast_definitions(prompt, analysis):
+def validate_cast_definitions(prompt, analysis, characters=()):
     entries=(analysis.get('reference_contract') or {}).get('allowed_subjects') or []
     cast=[x for x in entries if isinstance(x,dict) and x.get('character_id')]
-    if not cast: return []
+    required = participating_cast(analysis, characters)
+    issues = []
+    for cid, character in required.items():
+        matches = [x for x in cast if x.get('character_id') == cid]
+        if len(matches) != 1:
+            issues.append(f'Active cast {cid} ({character["name"]}) requires exactly one allowed Subject; found {len(matches)}.')
+            continue
+        sid = matches[0].get('subject')
+        rows = [s for s in analysis.get('subjects') or [] if isinstance(s, dict)
+                and s.get('character_id') == cid and _positive_subject_id(s.get('subject')) == sid]
+        if len(rows) != 1:
+            issues.append(f'Active cast {cid} ({character["name"]}) has no unique normalized Subject {sid}.')
+        for t in analysis.get('performance_tracks') or []:
+            if isinstance(t, dict) and t.get('actor_id') == cid and _positive_subject_id(t.get('reference_subject')) != sid:
+                issues.append(f'Active cast {cid} ({character["name"]}) has inconsistent performance Subject binding.')
+                break
+    if not cast: return issues
     definitions=re.search(r'(?ims)^subject_definitions:\s*(.*?)^summary:',prompt)
     body=definitions.group(1) if definitions else ''
-    issues=[]
     for entry in cast:
         n=entry['subject']
         if not re.search(rf'(?im)^\s*<Subject\s+{n}>\s+',body):

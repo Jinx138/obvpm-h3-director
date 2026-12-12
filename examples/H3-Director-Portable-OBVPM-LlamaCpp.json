@@ -8,12 +8,12 @@
       "id": 1722,
       "type": "MarkdownNote",
       "pos": [
-        -1440,
-        7010
+        -1654.878280150629,
+        7193.49287036256
       ],
       "size": [
-        410,
-        1110
+        460,
+        1134.1622019344102
       ],
       "flags": {},
       "order": 0,
@@ -23,10 +23,10 @@
       "title": "H3 Director · Quick Start",
       "properties": {},
       "widgets_values": [
-        "# H3 Director\n### QUICK START · OBVPM BUNDLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input. Set up both LLM sessions inside Core (see its Quick setup note).\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** OBVPM 0.6.0/0.6.1 may require the separate Partial Execution Hotfix; see the release documentation. Reapply it after replacing affected OBVPM files, then restart and hard-refresh your browser.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "# H3 Director\n### QUICK START · OBVPM BUNDLE / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both llama.cpp sessions. See the Quick setup note inside Core.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       ],
       "widgets_values_named": {
-        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input. Set up both LLM sessions inside Core (see its Quick setup note).\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** OBVPM 0.6.0/0.6.1 may require the separate Partial Execution Hotfix; see the release documentation. Reapply it after replacing affected OBVPM files, then restart and hard-refresh your browser.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both llama.cpp sessions. See the Quick setup note inside Core.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, assign roles, purposes and retention using **Edit Pictures** / **Edit RefMods**, then execute Prepare again to refresh the previews and **Reference Map**. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **Apply approved prompt to Recipe**, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nOpen both gates to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       },
       "color": "#283944",
       "bgcolor": "#19282f"
@@ -35,8 +35,8 @@
       "id": 1723,
       "type": "H3DirectorFlavour",
       "pos": [
-        -960,
-        7210
+        -1114.878280150629,
+        7393.49287036256
       ],
       "size": [
         480,
@@ -104,7 +104,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.0",
+        "ver": "0.7.1",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -126,12 +126,12 @@
       "id": 1724,
       "type": "GetNode",
       "pos": [
-        -960,
-        7080
+        -1114.878280150629,
+        7263.49287036256
       ],
       "size": [
         210,
-        40
+        34
       ],
       "flags": {
         "collapsed": true
@@ -164,12 +164,12 @@
       "id": 1725,
       "type": "GetNode",
       "pos": [
-        -960,
-        7160
+        -1114.878280150629,
+        7343.49287036256
       ],
       "size": [
         210,
-        40
+        34
       ],
       "flags": {
         "collapsed": true
@@ -202,12 +202,12 @@
       "id": 1726,
       "type": "GetNode",
       "pos": [
-        -960,
-        7120
+        -1114.878280150629,
+        7303.49287036256
       ],
       "size": [
         210,
-        40
+        34
       ],
       "flags": {
         "collapsed": true
@@ -240,12 +240,12 @@
       "id": 1727,
       "type": "H3DirectorContextPrepareBundle",
       "pos": [
-        -960,
-        7540
+        -1114.878280150629,
+        7723.49287036256
       ],
       "size": [
         470,
-        224
+        244
       ],
       "flags": {},
       "order": 7,
@@ -308,7 +308,7 @@
         }
       ],
       "properties": {
-        "ver": "0.7.0",
+        "ver": "0.7.1",
         "Node name for S&R": "H3DirectorContextPrepareBundle",
         "cnr_id": "h3-obvpm-director"
       },
@@ -333,8 +333,8 @@
       "id": 1728,
       "type": "H3DirectorContextRequestBuilderBundle",
       "pos": [
-        -430,
-        7080
+        -584.878280150629,
+        7263.49287036256
       ],
       "size": [
         460,
@@ -436,7 +436,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.0",
+        "ver": "0.7.1",
         "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
       },
       "widgets_values": [
@@ -456,8 +456,8 @@
       "id": 1729,
       "type": "SetNode",
       "pos": [
-        -340,
-        7660
+        -500,
+        7800
       ],
       "size": [
         210,
@@ -497,12 +497,12 @@
       "id": 1730,
       "type": "f6c316be-9470-490b-ac6b-b5e1242e5880",
       "pos": [
-        100,
-        7080
+        -54.87828015062905,
+        7263.49287036256
       ],
       "size": [
         400,
-        440
+        490
       ],
       "flags": {},
       "order": 9,
@@ -573,14 +573,15 @@
         "View Pass #1 Direction": null,
         "View Status": null,
         "Reset Director Context": null
-      }
+      },
+      "title": "H3 Director Core · llama.cpp (obvpm)"
     },
     {
       "id": 1731,
       "type": "H3DirectorShotState",
       "pos": [
-        530,
-        7050
+        365.12171984937095,
+        7263.49287036256
       ],
       "size": [
         470,
@@ -733,7 +734,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.0",
+        "ver": "0.7.1",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -776,8 +777,8 @@
       "id": 1732,
       "type": "H3DirectorRecipePrompt",
       "pos": [
-        1060,
-        7060
+        895.121719849371,
+        7263.49287036256
       ],
       "size": [
         480,
@@ -807,7 +808,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.0",
+        "ver": "0.7.1",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -926,11 +927,23 @@
   ],
   "groups": [
     {
-      "id": 46,
+      "id": 55,
+      "title": "Director Prompt [restore]",
+      "bounding": [
+        875.121719849371,
+        7163.49287036256,
+        520,
+        890
+      ],
+      "color": "#2f8459",
+      "flags": {}
+    },
+    {
+      "id": 56,
       "title": "Director Engine",
       "bounding": [
-        80,
-        6980,
+        -74.87828015062905,
+        7163.49287036256,
         930,
         1010
       ],
@@ -938,27 +951,15 @@
       "flags": {}
     },
     {
-      "id": 47,
+      "id": 57,
       "title": "Director Inputs [restore]",
       "bounding": [
-        -1000,
-        6980,
+        -1154.878280150629,
+        7163.49287036256,
         1060,
         1160
       ],
       "color": "#3f789e",
-      "flags": {}
-    },
-    {
-      "id": 48,
-      "title": "Director Prompt [restore]",
-      "bounding": [
-        1040,
-        6980,
-        520,
-        840
-      ],
-      "color": "#2f8459",
       "flags": {}
     }
   ],
@@ -975,22 +976,22 @@
         },
         "revision": 0,
         "config": {},
-        "name": "H3 Director Core (obvpm)",
+        "name": "H3 Director Core · llama.cpp (obvpm)",
         "inputNode": {
           "id": -10,
           "bounding": [
             -250,
-            30,
-            139.8000030517578,
+            40,
+            140,
             128
           ]
         },
         "outputNode": {
           "id": -20,
           "bounding": [
-            2990,
-            30,
-            144.0250015258789,
+            3190,
+            40,
+            145,
             128
           ]
         },
@@ -1003,8 +1004,8 @@
               30
             ],
             "pos": [
-              -134.1999969482422,
-              54
+              -134,
+              64
             ]
           },
           {
@@ -1015,8 +1016,8 @@
               31
             ],
             "pos": [
-              -134.1999969482422,
-              74
+              -134,
+              84
             ]
           },
           {
@@ -1027,8 +1028,8 @@
               35
             ],
             "pos": [
-              -134.1999969482422,
-              94
+              -134,
+              104
             ]
           },
           {
@@ -1039,8 +1040,8 @@
               29
             ],
             "pos": [
-              -134.1999969482422,
-              114
+              -134,
+              124
             ]
           }
         ],
@@ -1053,8 +1054,8 @@
               32
             ],
             "pos": [
-              3014,
-              54
+              3214,
+              64
             ]
           },
           {
@@ -1065,8 +1066,8 @@
               33
             ],
             "pos": [
-              3014,
-              74
+              3214,
+              84
             ]
           },
           {
@@ -1077,8 +1078,8 @@
               34
             ],
             "pos": [
-              3014,
-              94
+              3214,
+              104
             ]
           },
           {
@@ -1089,8 +1090,8 @@
               38
             ],
             "pos": [
-              3014,
-              114
+              3214,
+              124
             ]
           }
         ],
@@ -1100,8 +1101,8 @@
             "id": 2,
             "type": "LlamaCppMtmd_Generate",
             "pos": [
-              770,
-              0
+              780,
+              40
             ],
             "size": [
               340,
@@ -1274,8 +1275,8 @@
             "id": 3,
             "type": "H3DirectorAnalysisSnapshot",
             "pos": [
-              1160,
-              0
+              1180,
+              40
             ],
             "size": [
               370,
@@ -1351,7 +1352,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.0",
+              "ver": "0.7.1",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1372,7 +1373,7 @@
             "type": "LlamaCppMtmd_ModelProfile",
             "pos": [
               20,
-              0
+              40
             ],
             "size": [
               330,
@@ -1487,7 +1488,7 @@
             "type": "LlamaCppMtmd_HardwareRuntimeProfile",
             "pos": [
               20,
-              320
+              360
             ],
             "size": [
               290,
@@ -1603,8 +1604,8 @@
             "id": 6,
             "type": "LlamaCppMtmd_Generate",
             "pos": [
-              2190,
-              0
+              2350,
+              40
             ],
             "size": [
               340,
@@ -1778,8 +1779,8 @@
             "id": 7,
             "type": "LlamaCppMtmd_ModelProfile",
             "pos": [
-              1420,
-              680
+              1590,
+              350
             ],
             "size": [
               330,
@@ -1893,8 +1894,8 @@
             "id": 8,
             "type": "H3DirectorResponseValidator",
             "pos": [
-              2580,
-              0
+              2790,
+              40
             ],
             "size": [
               310,
@@ -1977,7 +1978,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.0",
+              "ver": "0.7.1",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1985,8 +1986,8 @@
             "id": 9,
             "type": "H3DirectorAnalysisCompose",
             "pos": [
-              1580,
-              0
+              1590,
+              40
             ],
             "size": [
               320,
@@ -2051,7 +2052,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.0",
+              "ver": "0.7.1",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -2066,7 +2067,7 @@
             "type": "H3DirectorVRAMHandoff",
             "pos": [
               400,
-              350
+              400
             ],
             "size": [
               280,
@@ -2126,7 +2127,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.0",
+              "ver": "0.7.1",
               "Node name for S&R": "H3DirectorVRAMHandoff"
             },
             "widgets_values": [
@@ -2141,7 +2142,7 @@
             "type": "LlamaCppMtmd_PrefillProfile",
             "pos": [
               20,
-              640
+              650
             ],
             "size": [
               330,
@@ -2233,8 +2234,8 @@
             "id": 16,
             "type": "H3DirectorStatus",
             "pos": [
-              2580,
-              300
+              2790,
+              320
             ],
             "size": [
               350,
@@ -2263,7 +2264,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.0",
+              "ver": "0.7.1",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [
@@ -2281,8 +2282,8 @@
             "id": 17,
             "type": "LlamaCppMtmd_PrefillProfile",
             "pos": [
-              1790,
-              680
+              1960,
+              350
             ],
             "size": [
               330,
@@ -2375,11 +2376,11 @@
             "type": "MarkdownNote",
             "pos": [
               390,
-              -600
+              -560
             ],
             "size": [
               780,
-              560
+              520
             ],
             "flags": {},
             "order": 5,
@@ -2402,7 +2403,7 @@
             "type": "LlamaCppMtmd_CreateSession",
             "pos": [
               390,
-              0
+              40
             ],
             "size": [
               340,
@@ -2535,8 +2536,8 @@
             "id": 20,
             "type": "LlamaCppMtmd_CreateSession",
             "pos": [
-              1790,
-              250
+              1960,
+              40
             ],
             "size": [
               340,
@@ -2894,10 +2895,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.7893537432056567,
+      "scale": 1.1556928154274173,
       "offset": [
-        1942.3439354416391,
-        -6826.957561864527
+        1009.7814172400429,
+        -7087.299277070562
       ]
     }
   },

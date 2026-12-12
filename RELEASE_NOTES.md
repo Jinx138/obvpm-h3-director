@@ -1,3 +1,18 @@
+# OBVPM Director v0.7.1 — Multi-Backend Director
+
+v0.7.1 adds native Ollama and an experimental OpenAI-compatible backend to the existing llama.cpp workspaces.
+
+- Four portable examples with a common layout, updated Quick Start and backend setup notes, and no saved private prompts or credentials.
+- Native Ollama uses the same model for both passes, internal shared Connectivity, separate Options, optional internal VRAM Handoff and Composer unload. Model/server sampling defaults are used except for context and seed; both timeouts are 240 seconds.
+- OpenAI-compatible Core, adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3), remains experimental. The official OpenAI API has not been tested by the maintainer, who does not have API access. See [API setup and testing status](DEV_OPENAI.md).
+- Missing model IDs and endpoints now receive separate setup diagnostics. Participating RefMod-only cast members retain a Subject when the existing performance contract identifies them, even without a native Picture.
+- Adaptive Vision Budget integration is deferred. The portable examples use the original Director-side picture and boundary caps and no additional Vision Budget/Cleanup nodes. Prototype node IDs remain registered for existing dev3/dev4 workflows.
+- Existing prompt skills, validator rules and targeted execution guard are unchanged from dev4. For affected OBVPM versions, see the [separate Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes).
+
+See [README](README.md) for all four workflows and [TEST_REPORT](TEST_REPORT.md) for the automated verification and remaining local acceptance steps. The final clean-install acceptance test is pending at packaging time; the official OpenAI API remains untested.
+
+---
+
 # OBVPM Director v0.7.0 — Context-Aware Directing
 
 From prompt composition to context-aware scene direction: v0.7.0 brings reusable character references, centralized context management, native OBVPM bundles and more reliable nonlinear directing to MiniMax H3 in ComfyUI.
@@ -19,7 +34,7 @@ From prompt composition to context-aware scene direction: v0.7.0 brings reusable
 Stop ComfyUI and back up your workflows. Update the existing package, or install the release ZIP into `custom_nodes`. Do not load duplicate copies. Development users must move both `h3-prompt-composer` and `obvpm-director-refmod-dev` outside `custom_nodes` before installing the consolidated package. Restart ComfyUI and hard-refresh the browser. Refresh saved analyses with both gates open when appropriate.
 
 - [Vanilla workspace](examples/H3-Director-Portable-Vanilla.json)
-- [OBVPM workspace](examples/H3-Director-Portable-OBVPM.json)
+- [OBVPM workspace](examples/H3-Director-Portable-OBVPM-LlamaCpp.json)
 
 Both include quick-start instructions, empty model paths, open materialization gates and Auto-Approve disabled. Configure your own external LLM backend and models.
 
