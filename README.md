@@ -6,7 +6,7 @@ OBVPM Director is a local, two-pass directing layer for **MiniMax H3 Ref2VA in C
 
 [Latest release](https://github.com/Jinx138/obvpm-h3-director/releases/latest) · [v0.7.0 video tutorial](https://youtu.be/lr9s8cKtACQ) · [Quick start](#quick-start) · [Release notes](RELEASE_NOTES.md)
 
-> **v0.7.1 — Multi-Backend Director.** Native Ollama and experimental OpenAI-compatible Core workspaces, participating-cast fix and clearer backend setup diagnostics. Adaptive Vision Budget integration is deferred. See the [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
+> **v0.7.2 — UI & Reliability Update.** A compact, OBVPM-inspired interface, entity-based reference management, and more reliable DIRECT / native Seed Hunt tracking. Existing llama.cpp, native Ollama and experimental OpenAI-compatible backends remain available. See the [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
 
 ## v0.7.0 — Context-Aware Directing
 
@@ -38,11 +38,11 @@ Install `h3-obvpm-director` through ComfyUI Manager/Registry where available, or
 git clone https://github.com/Jinx138/obvpm-h3-director.git
 ```
 
-Run that command from `ComfyUI/custom_nodes`. Alternatively, download the release ZIP and extract its single `h3-prompt-composer` folder there. Use only one Director installation. Restart ComfyUI and hard-refresh your browser (Ctrl+Shift+R).
+Run that command from `ComfyUI/custom_nodes`. Alternatively, download the release ZIP and extract its single `h3-obvpm-director` folder there. Use only one Director installation. Restart ComfyUI and hard-refresh your browser (Ctrl+Shift+R).
 
 ### Upgrade from v0.6.x or development builds
 
-Back up your workflows and stop ComfyUI. For a normal Git or Manager installation, update the existing package rather than installing a second copy. If you have the local development setup, move **both** `h3-prompt-composer` and `obvpm-director-refmod-dev` outside `custom_nodes`, then install the consolidated package. Do not leave renamed backups inside `custom_nodes`.
+Back up your workflows and stop ComfyUI. For a normal Git or Manager installation, update the existing package rather than installing a second copy. For a ZIP upgrade, move your existing Director folder outside `custom_nodes` before extracting the new one. If you have the old local development setup, move both `h3-prompt-composer` and `obvpm-director-refmod-dev` outside `custom_nodes`. Do not leave renamed backups inside `custom_nodes`.
 
 Existing node identifiers and legacy request-builder interfaces are retained. The new compact Vanilla Request Builder uses a separate internal node ID to avoid shifting sockets in saved workflows. After updating, open both materialization gates and use DIRECT when you want to refresh saved analysis with the current context. Back up before replacing or migrating existing workflows.
 
@@ -66,10 +66,10 @@ Download the corresponding JSON and open or copy it into your ComfyUI workflow. 
 ## Quick start
 
 1. **Prepare references.** Branch the same images and visual RefMods used by native H3 into Context Prepare. For OBVPM, connect `h3_ref_images`, `h3_timeline_outputs` and optionally `mods` using the supplied Get/Set templates. Reuse an existing `Set_mods` instead of creating duplicates.
-2. **Inspect your context.** Execute Context Prepare, use Edit Pictures / Edit RefMods to define roles, purpose, retention and character descriptions, then execute Prepare again to refresh the previews and Reference Map. In Vanilla, connect manual pictures and set the duration in the compact Request Builder.
+2. **Inspect your context.** Execute Context Prepare, click an entity card to edit the associated Pictures or RefMods, roles, purpose, retention and character descriptions. Execute Prepare again to refresh the previews and **reference map**; **saved shot map** displays the captured shot independently. In legacy frontends without DOM widgets, use Edit Pictures / Edit RefMods. In Vanilla, connect manual pictures and set the duration in the compact Request Builder.
 3. **Direct the scene.** Describe the action and intention in natural language. Quote exact dialogue. Choose a Director Flavour if desired.
 4. **Press DIRECT.** The Analyst develops the scene, the Composer creates the H3 prompt, and the Validator checks the result.
-5. **Review and generate.** With Auto-Approve off, inspect the result and apply the approved prompt to Recipe. Connect Recipe Prompt to native H3 and use the generation controls. Enable Auto-Approve only after the native generation path is correctly connected.
+5. **Review and generate.** With Auto-Approve off, inspect the result and use **APPLY** in Shot Editor to copy the approved prompt to Recipe. Connect Recipe Prompt to native H3 and use the generation controls. Enable Auto-Approve only after the native generation path is correctly connected.
 
 ```text
 Pictures / RefMods → Context Prepare ─┐
@@ -90,7 +90,7 @@ Flavour + Direction + Timeline/Duration ─→ Request Builder
 | ON | OFF | Recompose from the saved analysis. |
 | Either | ON | Reuse the approved Recipe with Auto-Approve on; otherwise DIRECT does not execute. |
 
-With Shot Editor materialized, edit Recipe Prompt directly and run native generation without repeating the two LLM passes. Open both gates when references, audio context or the intended scene change and a new analysis is needed. A saved status is not necessarily a freshly validated result. Additional debug or preview output nodes connected to LLM branches can cause unexpected inference; disconnect them when testing materialization.
+With Shot Editor materialized, edit Recipe Prompt directly and run native generation without repeating the two LLM passes. Open both gates when references, audio context or the intended scene change and a new analysis is needed. Switching Core materialized from ON to OFF also opens its connected Shot Editor gate; turning Core ON does not freeze Shot Editor. A saved status is not necessarily a freshly validated result. Additional debug or preview output nodes connected to LLM branches can cause unexpected inference; disconnect them when testing materialization.
 
 ### llama.cpp — recommended starting profiles
 
@@ -145,9 +145,11 @@ The existing Director-side 1 MP Picture and 0.25 MP boundary limits remain the d
 ## Compatibility and limitations
 
 - The v0.7.0 development and local acceptance work used OBVPM Timeline 0.6.1 (workflow 017). Other versions and LLM backends may require different setup. Native OBVPM Timeline 0.6.0/0.6.1 can incorrectly route selected-node execution through the timeline queue; use an upstream version with the correction or the [separate Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes) (approved by Chanon according to the maintainer; not yet integrated as of December 12, 2026). The Director does not patch OBVPM files.
+- `use_refmods` controls Director semantics only. OFF hides RefMods from the current Director reference view and excludes them from its cast while retaining saved assignments and native-stack warnings. Native H3 weights and links remain unchanged. The saved shot map is historical.
 - Visual RefMods are the recommended starting point. Set native RefMod `audio_weight` to **0** unless deliberately testing audio conditioning. Higher weights caused speaker swaps, unintended speech and distorted audio in local experiments; the Director does not change native weights.
 - Audio context is metadata-based, not acoustic analysis, transcription, lyrics recognition or beat detection. Direct audio/video inputs are reserved for future work.
 - Generated performance, identity fidelity, dialogue timing and sound are model-dependent. The Validator checks prompt contracts; it is not a guarantee of generated video quality.
+- DIRECT tracks its own jobs through execution events and Queue/History reconciliation. If a click reports a busy transaction, inspect the native Queue and wait for tracked work to finish or be cancelled; a subsequent deliberate DIRECT can run after recovery. No additional polling occurs while idle.
 - If a snapshot fails to parse, the Director does not materialize invalid analysis. Review the report and refresh context when needed. After frontend updates, restart and hard-refresh the browser.
 
 See [release notes](RELEASE_NOTES.md), [changelog](CHANGELOG.md), [test report](TEST_REPORT.md) and [roadmap](ROADMAP.md).
@@ -162,4 +164,4 @@ See [release notes](RELEASE_NOTES.md), [changelog](CHANGELOG.md), [test report](
 
 Special thanks to [chanon](https://github.com/chanon) for OBVPM and its timeline, generation and editing capabilities. OBVPM Director is an independent companion project. It does not redistribute OBVPM's implementation, supporter-only workflows, proprietary model weights or other exclusive assets.
 
-Licensed under [MIT](LICENSE).
+Starting with v0.7.2, licensed under [GNU GPL v3](LICENSE). Earlier MIT-licensed code retains its original [copyright and license notice](LICENSES/MIT.txt). UI design references and contribution credits: [NOTICE.md](NOTICE.md).

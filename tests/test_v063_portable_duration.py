@@ -48,7 +48,7 @@ class StableSocketContracts(unittest.TestCase):
         self.assertEqual(ctx['duration_source'], 'timeline_length_frames')
 
     def test_portable_workflow_layout_and_no_saved_freeze(self):
-        root = ROOT / 'examples'
+        root = ROOT / 'tests' / 'fixtures'
         self.assertFalse((root / 'H3-Director-Recipe-MVP.json').exists())
         data = json.loads((root / 'H3-Director-Core-Workspace.json').read_text())
         self.assertEqual([p.name for p in root.glob('*.json')], ['H3-Director-Core-Workspace.json'])

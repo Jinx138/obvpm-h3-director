@@ -110,13 +110,15 @@ def build_context(mods=None,prompt_hint='',editor_state='{}',use_refmods=True,pi
     budget=normalize_vision_settings(vision_budget)
     deferred=deferred_vision_budget(budget)
     warnings=[];errors=[];state=_parse_state(editor_state,warnings)
-    ctx,_,ui=inspect_stack([] if mods is None else mods,prompt_hint,editor_state,True,with_previews=previews)
+    ctx,_,ui=inspect_stack([] if mods is None else mods,prompt_hint,editor_state,True,with_previews=previews and use_refmods)
     warnings.extend(w for w in ctx['warnings'] if w!='No active RefMods in the input stack.')
     if use_refmods: errors.extend(ctx['errors'])
     else: warnings.extend(ctx['errors'])
     if not use_refmods and any(r['visual_active'] for r in ui['references']):
         warnings.append('Visual RefMods are still active in the generation stack; use_refmods only disables Director semantics.')
-    rows=ui['references']; assigned={}; auto=[]
+    # Raw stack inspection supplies diagnostics only when Director RefMods are OFF.
+    # Keep overrides in editor_state; never export disabled RefMods as effective UI rows.
+    rows=ui['references'] if use_refmods else []; assigned={}; auto=[]
     for r in rows:
         saved=state.get(r['reference_id'],{}) if r['override_applied'] else {}
         text='\n'.join(dict.fromkeys(m['description'] for m in r['members'] if m['kind']!='audio' and m['description']))

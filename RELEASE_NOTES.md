@@ -1,3 +1,38 @@
+# H3 OBVPM Director v0.7.2 — UI & Reliability Update
+
+This update brings the Director closer to the native OBVPM visual language and improves reliability during longer editing sessions, especially when working with references, repeated DIRECT runs and native Seed Hunts.
+
+## A cleaner Director interface
+
+- Compact, theme-aware buttons and toolbars, clearer status messages, and improved use of space in Nodes 2.0.
+- Entity-based reference cards combine Picture and RefMod previews. Click a card to edit its individual reference sources, roles, descriptions and retention settings.
+- Separate **reference map** and **saved shot map** views distinguish the last prepared context from a previously captured shot.
+- Persistent Picture assignments follow image identity, including references temporarily removed from the workflow.
+- Turning Core materialized OFF also opens the connected Shot Editor gate, making deliberate re-analysis easier.
+
+## Reliability fixes
+
+- DIRECT recovers from interrupted hunts, deleted pending jobs and missing terminal events instead of becoming unresponsive until a browser refresh.
+- Queue and History reconciliation is active only while Director-owned jobs are tracked. Duplicate-submission guards, exact partial-execution targets and validation requirements remain in place.
+- RefMods disabled in Context Prepare no longer appear in the effective Director reference cards or copied reference map. Native H3 weights, warnings, Picture references and saved assignments are preserved.
+- Fixed unwanted vertical expansion of toolbar and status rows, leaving flexible space to the prompt editor.
+
+## Compatibility and update
+
+The four portable workspaces remain available: Vanilla, OBVPM llama.cpp, native Ollama and experimental OpenAI-compatible. Node IDs, existing socket contracts, prompt skills, Validator rules and backend defaults are unchanged. Existing workflows do not need to be rebuilt.
+
+Update the existing Director installation (keep only one copy), restart ComfyUI and hard-refresh your browser. The separate OBVPM partial-execution hotfix may still be required on affected Timeline versions. The Director does not install or modify the native Timeline sound engine.
+
+## Verification
+
+The consolidated source passes 354 Python tests (353 passed, one historical fixture skipped), twelve current JavaScript test scripts including fourteen queue-lifecycle cases, nine JavaScript syntax checks, and a Chromium layout regression. The earlier queue hotfix was confirmed in the maintainer's live editing workflow. The new RefMods-OFF correction and the complete packaged upgrade still require local ComfyUI acceptance. The official OpenAI API remains untested. See `TEST_REPORT.md` for scope and historical frontend fixture limitations.
+
+## License
+
+From v0.7.2 the Director is distributed under GNU GPL version 3 (GPL-3.0-only). The original MIT copyright and license notice is preserved in `LICENSES/MIT.txt`; previously granted rights remain unaffected. Thanks to Chanon for OBVPM and its UI design inspiration, and to lludlow for the OpenAI-compatible generator contribution. See `NOTICE.md`.
+
+---
+
 # OBVPM Director v0.7.1 — Multi-Backend Director
 
 v0.7.1 adds native Ollama and an experimental OpenAI-compatible backend to the existing llama.cpp workspaces.

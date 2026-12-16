@@ -4,7 +4,7 @@ SEMVER=re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|[
 class Metadata(unittest.TestCase):
  def test_workflows(self):
   version=re.search(r'^version = "([^"]+)"', (ROOT/'pyproject.toml').read_text(),re.M)[1]
-  self.assertEqual(version,'0.6.6-dev.2');self.assertIsNotNone(SEMVER.fullmatch(version));self.assertIsNone(SEMVER.fullmatch('0.6.4.dev11'))
+  self.assertEqual(version,'0.7.2');self.assertIsNotNone(SEMVER.fullmatch(version));self.assertIsNone(SEMVER.fullmatch('0.6.4.dev11'))
   for p in (ROOT/'examples').glob('*.json'):
    data=json.loads(p.read_text());graphs=[data,*data.get('definitions',{}).get('subgraphs',[])]
    for g in graphs:
@@ -13,7 +13,7 @@ class Metadata(unittest.TestCase):
      if v is not None:self.assertTrue(v=='unknown' or re.fullmatch(r'[0-9a-fA-F]{40}',v) or SEMVER.fullmatch(v),(p.name,n['id'],v))
      if n['type'].startswith('H3Director'):self.assertEqual(v,version);self.assertEqual(n['properties']['cnr_id'],'h3-obvpm-director')
  def test_setup_note_unconnected(self):
-  d=json.loads((ROOT/'examples/H3-Director-Core-Workspace.json').read_text());g=d['definitions']['subgraphs'][0]
+  d=json.loads((ROOT/'tests/fixtures/H3-Director-Core-Workspace.json').read_text());g=d['definitions']['subgraphs'][0]
   notes=[n for n in g['nodes'] if n['type']=='MarkdownNote'];self.assertEqual(len(notes),1);n=notes[0]
   self.assertEqual(n['inputs'],[]);self.assertEqual(n['outputs'],[])
   for l in g['links']: self.assertNotIn(n['id'],[l['origin_id'],l['target_id']])

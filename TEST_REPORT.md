@@ -1,3 +1,30 @@
+# Verification — v0.7.2 release candidate (2026-12-15)
+
+## Source and scope
+
+- Source: maintainer's actual installed Director exported as `obvpm-director-072-source-review.zip`. All 173 manifest entries match size and SHA256. The installed `web/director_state.js` matches the live-confirmed queue hotfix exactly (`1fe162dccaf26a06a87a3e0b84b8a922d46a002017b3a6739af04c1e31bfd881`).
+- Compared exported runtime Python and web module Git blob hashes against public v0.7.1 (`f31714d74cad71996e213c051834e65a78bba9fe`): the Python runtime matched the release before the RefMods-OFF fix; the local frontend changes were retained. No prompt skill, Validator, backend or native Timeline changes were introduced during consolidation. The original MIT license is byte-identical to public v0.7.1 and retained under `LICENSES/MIT.txt`.
+- New runtime changes during consolidation: `context_prepare.py` and `web/context_prepare.js` only. Backend inspection still collects warnings from the raw stack, but disabled RefMods are excluded from effective UI rows; the frontend hides disabled/stale RefMod previews and refreshes the current map. Saved historical shot mapping and native H3 weights are unchanged.
+- The four current portable examples preserve their graph wiring, node IDs and executable settings. Metadata and instructional notes updated. The unchanged historical 0.6.6 Core workspace was moved to `tests/fixtures`, which is excluded by `.comfyignore` from Registry builds. Current and historical Python assertions now target the appropriate graphs; corrected obsolete profile/type/version assertions, not runtime settings. No private supporter workflow included.
+
+## Automated checks
+
+- Full Python suite: **354 tests, 353 passed, 1 skipped, 0 failures/errors**. All nine previously excluded historical assertions are now run. The one unchanged skip is the retired synthetic fixture in `test_reference_authority_v064.py` (no current live reproduction). Python 3.13 / CPU Torch; no LLM inference or H3 rendering. `python tests/run_release_rc1.py`.
+- RefMods-OFF regression: both Context Prepare variants, mixed or RefMod-only input, real JPEG previews, native Picture-only equivalence, audio warnings, re-enable after JSON round-trip, and unchanged native stack. Frontend regression covers both variants, immediate stale-preview suppression, an already opened Current Reference Map, Copy Reference Map, preservation of saved shot view and editor state, and re-execution after re-enable.
+- JavaScript: **12 current test scripts passed** (`node tests/run_release_v072.cjs`). The included queue regression has **14 cases** using the actual runtime functions with simulated queue/API/events, including cancelled pending jobs, lost events, partial submissions, request errors, fresh capture guards and duplicate click protection. All **9 web modules** passed ES-module syntax checks.
+- Chromium/Playwright layout fixture: toolbar height before patch 115 px, fixed at 26 px at both node heights; prompt gains 360 px; Core rows 42/26/26 px; narrow history toolbar wraps to 52 px; unmount/remount and scope checks passed. `python tests/test_director_fixed_grid_dev2b.py`. This exercises the frontend-style CSS grid, not a full ComfyUI session.
+- Static public-workspace checks: bidirectional root/subgraph links, node registration, stable IDs/sockets, SemVer, open gates, Auto-Approve OFF, empty direction/Recipe/snapshot/shot state, no stored history/reservations, unconfigured model paths/IDs/credentials, loopback defaults and known private markers absent.
+- Historical broad JS audit: nine old fixtures (`test_core_dev12.cjs`, `test_dev16_ui.cjs`, `test_direct_local.cjs`, `test_rc25_recipe_frontend.cjs`, `test_rc25b2_root_frontend.cjs`, `test_rc25b_reservation_frontend.cjs`, `test_reference_frontend.cjs`, `test_reset_frontend.cjs`, `test_v061_history_frontend.cjs`) still fail their legacy VM import stripping on multi-import modules. They were not counted as passed; current targeted suites cover many, but not necessarily all, of their former assertions. No new runtime failure inferred solely from the old harnesses.
+
+## Remaining acceptance checks
+
+1. Install the entire candidate in the maintainer's ComfyUI, restart and hard-refresh Firefox. Verify fresh install/import and an existing workflow update. Test both canvas modes and local Core backends, especially entity cards and RefMods OFF → ON with Execute Node.
+2. Repeat cancelled/pending-deleted x2 Seed Hunt and subsequent DIRECT without refresh. Test manual review and Auto-Approve, frozen Recipe replay, Extend/Prepend/Bridge and preserved native generation/hunt safeguards.
+3. The separate native OBVPM audio-clock hotfix was live-confirmed, but is not part of this package. Native RefMod-picker issues are upstream; Director OFF never changes native weights.
+4. Full live ComfyUI acceptance and official OpenAI API inference have not been performed in this container. Do not tag/publish before maintainer approval.
+
+---
+
 # Verification — v0.7.1 (dev5 acceptance baseline)
 
 - Input: actual v0.7.1-dev4 ZIP and the maintainer-accepted `H3-Director-Portable-OBVPM-Ollama-revised.json`; native llama.cpp graphs restored from dev2 and laid out in the accepted outer-workspace style. The accepted Ollama graph has identical node geometry, group bounds, links and non-note widget values. Only metadata and notes were revised.

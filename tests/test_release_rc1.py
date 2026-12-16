@@ -44,7 +44,7 @@ class Release(unittest.TestCase):
      if version is not None:
       self.assertRegex(version,r'^(?:unknown|[0-9a-f]{40}|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$')
      if n['type'].startswith('H3Director'):
-      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.1')
+      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.2')
      w=n.get('widgets_values_named',{})
      if n['type'] in ('H3DirectorAnalysisSnapshot','H3DirectorShotState'):self.assertIs(w['materialized'],False)
      if n['type']=='H3DirectorShotState':self.assertFalse(n['properties'].get('director_auto_approve_v1',False))
@@ -54,3 +54,20 @@ class Release(unittest.TestCase):
    if 'Vanilla' in p.name:
     self.assertEqual(builder['type'],'H3DirectorContextRequestBuilderVanilla');self.assertEqual({i['name'] for i in builder['inputs']}, {'flavour_profile','reference_context','direction','duration_seconds','audio_in','video_in'});self.assertFalse(any(n['type'] in ('GetNode','SetNode') for n in j['nodes']))
    else:self.assertEqual(builder['type'],'H3DirectorContextRequestBuilderBundle')
+
+ def test_no_private_workspace_state(self):
+  for p in (ROOT/'examples').glob('*.json'):
+   raw=p.read_text(); j=json.loads(raw)
+   for marker in ('/home/','RebelYell','Farrah','Kristina','comfyui-obvpm-pro-extensions','data:image/','sk-proj-'):
+    self.assertNotIn(marker,raw,p.name)
+   for g in [j,*j['definitions']['subgraphs']]:
+    for n in g['nodes']:
+     t=n['type']; w=n.get('widgets_values_named',{}); props=n.get('properties',{})
+     for k in ('direction','shot_direction','shot_h3_prompt','shot_analysis','shot_gen2_thinking','shot_gen2_raw_json','shot_validation','snapshot_raw_analysis','snapshot_director_context','prompt_text'):
+      if t.startswith('H3Director') and k in w:self.assertEqual(w[k],'',(p.name,t,k))
+     if t.startswith('H3DirectorContextPrepare'):self.assertIn(json.loads(w['editor_state'] or '{}'),({}, {'_picture_schema':2}))
+     if t=='H3DirectorOpenAIGenerate':
+      self.assertEqual(w['model'],'');self.assertEqual(w['api_key_env'],'');self.assertEqual(w['base_url'],'http://localhost:1234/v1')
+     if t=='OllamaImageList_Connectivity':
+      self.assertEqual(w['model'],'');self.assertEqual(w['url'],'http://127.0.0.1:11434')
+     for k in props:self.assertFalse(k.startswith(('director_history','director_prepared','director_reservation')),(p.name,t,k))

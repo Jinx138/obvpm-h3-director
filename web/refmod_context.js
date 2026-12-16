@@ -1,10 +1,12 @@
 import { app } from '../../scripts/app.js';
+import { directorUI } from './director_ui.js';
 
 const TYPE = 'H3DirectorRefModContext';
 const ROLES = ['character', 'voice', 'environment', 'object', 'motion', 'style', 'generic'];
 const make = (tag, text, style) => {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
+    if(tag==='button'&&typeof directorUI!=='undefined')directorUI.styleButton(el,/^Reset/.test(text||'')?'danger':'neutral',/^Reset/.test(text||''));
     if (style) Object.assign(el.style, style);
     return el;
 };
@@ -80,12 +82,17 @@ function install(node) {
     if(readout)readout.disabled=true;
     const editButton=node.addWidget('button','Edit RefMods',null,open,{serialize:false});
     if(editButton){editButton.color='#275e52';editButton.bgcolor='#275e52';editButton.options={...editButton.options,backgroundColor:'#275e52'};}
+    if(editButton&&typeof directorUI!=='undefined'&&typeof node.addDOMWidget==='function'){
+        const bar=directorUI.toolbar(node,'director_legacy_context_actions',[directorUI.button('edit refmods',open,'neutral')]);
+        if(bar){editButton.computeSize=()=>[0,-4];editButton.draw=()=>{};editButton.hidden=true;}
+    }
+    reset.style.alignSelf='flex-start';
     // Keep native widget type and serialization intact. In legacy canvas,
     // computeSize collapses it; Vue may still expose it (safe fallback).
     stateWidget.computeSize=()=>[0,-4];
     if(stateWidget.inputEl)stateWidget.inputEl.style.display='none';
-    // Keep the JSON input visible as a diagnostic/persistence fallback in dev02.
-    // It is never necessary to edit it manually.
+    if(stateWidget.element?.style)stateWidget.element.style.display='none';
+    stateWidget.options??={};stateWidget.options.getMinHeight=()=>0;stateWidget.options.getMaxHeight=()=>0;stateWidget.options.getHeight=()=>0;stateWidget.draw=()=>{};try{stateWidget.hidden=true;}catch{}
     let rows = [], selected = '', frame = 0, lastStatus = '', lastAudioWarning = '', dirty = false;
     const current = () => rows.find(r=>r.reference_id === selected);
     const readState = () => {

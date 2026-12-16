@@ -1,11 +1,11 @@
 import { app } from '../../scripts/app.js';
+import { directorUI } from './director_ui.js';
 
 const PREPARE='H3DirectorContextPrepare';
 const BUNDLE_PREPARE='H3DirectorContextPrepareBundle';
 const isPrepare=t=>t===PREPARE||t===BUNDLE_PREPARE;
 const characterName=id=>/^C[1-3]$/.test(String(id))?'Character '+String(id).slice(1):String(id||'Character');
-const SHOT='H3DirectorShotState';
-const make=(tag,text,style)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(style)Object.assign(e.style,style);return e;};
+const make=(tag,text,style)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(tag==='button'&&typeof directorUI!=='undefined')directorUI.styleButton(e);if(style)Object.assign(e.style,style);return e;};
 function modal(title){
     const shade=make('div',undefined,{position:'fixed',inset:'0',background:'#000b',zIndex:'2147483640',display:'flex',alignItems:'center',justifyContent:'center',padding:'3vh 3vw'});
     const panel=make('div',undefined,{width:'min(850px,94vw)',maxHeight:'92vh',overflow:'auto',background:'var(--comfy-menu-bg,#252525)',color:'var(--input-text,#eee)',padding:'16px',borderRadius:'10px',boxShadow:'0 10px 35px #0009',fontSize:'13px',display:'flex',flexDirection:'column',gap:'10px'});
@@ -29,25 +29,89 @@ const purposeOptions=t=>/^C[1-3]$/.test(t)?charPurposes:/^P[1-3]$/.test(t)?produ
 const retentionTitle=v=>retentionOptions.find(x=>x[0]===v)?.[1]||'Auto';
 const roleTitle=r=>({loose_reference:'Loose reference',composition_anchor:'Composition anchor',first_frame:'First frame',middle_frame:'Middle frame',end_keyframe:'Last frame',target_perspective:'Target perspective'})[r]||r;
 function rowDetails(r){return r.character_slot?`${r.label||'Character '+r.character_slot} · ${r.purpose} · ${retentionTitle(r.retention)}${r.hint?' · '+r.hint:''}`:`${roleTitle(r.role)}${r.label?' · '+r.label:''}${r.role==='middle_frame'?` · ${r.position_percent==null?'Auto timing':r.position_percent+'%'}`:''} · ${retentionTitle(r.retention)}`;}
-function mapText(rows){return rows.map(r=>`picture_${r.input_slot} -> <Picture ${r.picture}> | ${rowDetails(r)}`).join('\n');}
+function refmodDetails(r){return `${r.name} · ${r.role||'generic'} · ${r.assigned_slot?'Character '+r.assigned_slot:'Not assigned to cast'} · ${r.visual_active?'Visual':'No active visual'}${r.audio_active?' + Audio':''} · ${retentionTitle(r.retention)}`;}
+function mapText(rows,refs=[]){return [...rows.map(r=>`picture_${r.input_slot} -> <Picture ${r.picture}> | ${rowDetails(r)}`),...refs.filter(r=>!r.picture_only).map(r=>`RefMod -> ${refmodDetails(r)}`)].join('\n');}
+// All tiles refer to captured sources, not Subject IDs or inferred identities.
+function referenceTiles(rows=[],refs=[]){
+    return [...rows.map(r=>({kind:'I',key:r.reference_key,slot:r.input_slot,group:r.character_slot?'C'+r.character_slot:r.target||'auto',title:`Picture ${r.picture}`,name:r.label||targetTitle(r.target),detail:rowDetails(r),src:r.preview})),
+        ...refs.filter(r=>!r.picture_only).map(r=>({kind:'R',key:r.reference_id,group:r.assigned_slot?'C'+r.assigned_slot:'unassigned',title:r.name,name:r.name,detail:refmodDetails(r),src:r.previews?.[0]?.src}))];
+}
+// Only group authoritative entity targets. Auto, Other, Prop, composition,
+// frame and unassigned RefMods may describe different entities; never merge
+// them by name or by visual resemblance. Scenery and numbered products are
+// explicit shared targets, just like Character slots.
+function entityKey(t){return /^(C[1-3]|P[1-3]|scenery)$/.test(t.group)?t.group:`${t.group}:${t.kind}:${t.key??t.slot}`;}
+function entityRank(group){if(/^C[1-3]$/.test(group))return Number(group.slice(1));if(/^P[1-3]$/.test(group))return 3+Number(group.slice(1));return ({prop:7,composition:8,frame:9,style:10,other:11,auto:12,unassigned:13,scenery:14})[group]??13;}
+function referenceGroups(tiles){
+    const groups=new Map();
+    for(const t of tiles){const key=entityKey(t);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(t);}
+    return [...groups.entries()].sort(([,a],[,b])=>entityRank(a[0].group)-entityRank(b[0].group));
+}
+function entityTitle(items,characters){const t=items[0];return /^C[1-3]$/.test(t.group)?referenceGroupTitle(t.group,characters):t.group==='unassigned'?t.name:referenceGroupTitle(t.group,characters);}
+function referenceType(t){return t.kind==='R'?'RefMod':'Picture';}
+function referenceCounts(refmods,pictures){return [refmods?`${refmods} RefMod${refmods===1?'':'s'}`:'',pictures?`${pictures} Picture${pictures===1?'':'s'}`:''].filter(Boolean).join(' · ');}
+function entityButton(key,items,characters,onEdit){
+    const cell=make('button',undefined,{position:'relative',minWidth:'0',width:'100%',padding:'3px',background:'var(--comfy-input-bg,#17191f)',color:'var(--input-text,#e8eaee)',border:'1px solid #101216',borderRadius:'4px',display:'flex',flexDirection:'column',alignItems:'stretch',height:'108px',overflow:'hidden',cursor:'pointer',boxSizing:'border-box'});
+    cell.type='button';cell.dataset.entity=key;cell.title=entityTitle(items,characters)+' — '+items.map(t=>`${referenceType(t)} · ${t.title}`).join(' / ');
+    cell.append(make('div',entityTitle(items,characters),{fontSize:'11px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textAlign:'center',lineHeight:'16px'}));
+    const strip=make('div',undefined,{display:'flex',gap:'2px',height:'66px',minHeight:'66px',overflow:'hidden',borderRadius:'3px'});
+    // One RefMod + one Picture first, then up to two same-type sources.
+    const ordered=[...items.filter(t=>t.kind==='R'),...items.filter(t=>t.kind==='I')];
+    const r=ordered.find(t=>t.kind==='R'),i=ordered.find(t=>t.kind==='I');
+    const shown=r&&i?[r,i]:ordered.slice(0,2);
+    for(const t of shown){
+        const part=make('div',undefined,{flex:'1',minWidth:'0',position:'relative',background:'#151515',overflow:'hidden'});
+        const img=t.src?make('img',undefined,{width:'100%',height:'100%',objectFit:'contain'}):make('div','No preview',{height:'100%',display:'grid',placeItems:'center',fontSize:'10px',color:'#9aa1ac'});if(t.src)img.src=t.src;
+        part.append(img,make('span',referenceType(t),{position:'absolute',top:'3px',left:'3px',background:t.kind==='I'?'#34516a':'#625136',color:'#fff',font:'bold 10px sans-serif',padding:'1px 4px',borderRadius:'3px'}));strip.append(part);
+    }
+    const extra=items.length-shown.length;if(extra>0){const last=strip.lastElementChild;last?.append(make('span','+'+extra,{position:'absolute',right:'3px',bottom:'3px',background:'#000b',color:'#fff',padding:'2px 4px',borderRadius:'3px',fontSize:'10px'}));}
+    cell.append(strip,make('div',referenceCounts(items.filter(t=>t.kind==='R').length,items.filter(t=>t.kind==='I').length),{fontSize:'10px',lineHeight:'16px',textAlign:'center'}));
+    cell.onpointerdown=e=>e.stopPropagation();cell.onclick=e=>{e.stopPropagation();onEdit(key);};return cell;
+}
+function referenceTile(t,onEdit,compact=false){
+    const cell=make(onEdit?'button':'div',undefined,{position:'relative',minWidth:'0',padding:'3px',background:'var(--comfy-input-bg,#242424)',color:'var(--input-text,#ddd)',border:'1px solid #555',borderRadius:'4px',display:'flex',flexDirection:'column',alignItems:'center',height:compact?'100px':'130px',overflow:'hidden',cursor:onEdit?'pointer':'default',boxSizing:'border-box'});
+    if(onEdit){cell.type='button';cell.onpointerdown=e=>e.stopPropagation();cell.onclick=e=>{e.stopPropagation();onEdit(t);};}
+    cell.title=`${referenceType(t)} · ${t.title} · ${t.detail}${onEdit?' — Edit':''}`;
+    const tag=make('span',referenceType(t),{position:'absolute',top:'20px',left:'5px',zIndex:'1',background:t.kind==='I'?'#34516a':'#625136',color:'#fff',font:'bold 10px sans-serif',padding:'2px 5px',borderRadius:'3px'});
+    const title=make('div',t.title,{fontSize:'11px',boxSizing:'border-box',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',width:'100%'});
+    const imageStyle={height:compact?'60px':'85px',width:'100%',objectFit:'contain',background:'#151515',flexShrink:'0'};
+    const image=t.src?make('img',undefined,imageStyle):make('div','No preview',{...imageStyle,display:'grid',placeItems:'center',fontSize:'11px',color:'#aaa'});
+    if(t.src)image.src=t.src;
+    cell.append(tag,title,image,make('div',t.kind==='I'?t.name:t.group==='unassigned'?'Unassigned':characterName(t.group),{fontSize:'10px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',width:'100%'}));
+    return cell;
+}
+function referenceGroupTitle(group,characters){const c=characters.find(c=>c.character_id===group);return /^C[1-3]$/.test(group)?`${characterName(group)}${c&&!c.name_is_placeholder?' · '+c.name:''}`:group==='unassigned'?'Unassigned RefMods':targetTitle(group);}
+function drawReferenceGroups(tiles,characters,onEdit,compact=false){
+    const container=make('div',undefined,{display:'flex',flexDirection:'column',gap:'6px'});
+    for(const [key,items] of referenceGroups(tiles)){
+        const box=make('div',undefined,{border:'1px solid #555',borderRadius:'5px',padding:'4px',display:'flex',flexDirection:'column',gap:'4px'});
+        box.append(make('div',entityTitle(items,characters),{fontSize:'11px',fontWeight:'bold',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}));
+        const grid=make('div',undefined,{display:'grid',gridTemplateColumns:compact?'repeat(2,minmax(0,1fr))':'repeat(4,minmax(0,1fr))',gap:'4px',borderLeft:'2px solid #566779',paddingLeft:'6px'});
+        for(const t of items)grid.append(referenceTile(t,onEdit,compact));box.append(grid);container.append(box);
+    }
+    return container;
+}
 function subjectLabels(entries, predicate){
     const ids=[...new Set((entries||[]).filter(predicate).map(e=>Number(e.subject)).filter(n=>Number.isInteger(n)&&n>0))];
     return ids.map(n=>`<Subject ${n}>`).join(', ');
 }
-function viewMap(rows,heading,detail='',characters=[],entries=[]){
-    const panel=modal(heading);
+function viewMap(rows,heading,detail='',characters=[],entries=[],refs=[],onEdit=null,existingPanel=null){
+    const panel=existingPanel||modal(heading);
+    if(existingPanel)while(panel.children.length>1)panel.lastElementChild.remove();
     if(detail)panel.append(make('div',detail,{whiteSpace:'pre-wrap',color:'#e4c18c'}));
     panel.append(make('p','H3 skips empty native image inputs. Use the actual <Picture N> labels shown here, not the physical socket numbers. Match the native H3 inputs and their order.'));
     for(const c of characters)panel.append(make('div',`${characterName(c.character_id)}${subjectLabels(entries,e=>e.character_id===c.character_id)?' → '+subjectLabels(entries,e=>e.character_id===c.character_id):''} · ${c.name} · ${c.refmod_visual?'Visual RefMod active':'Picture-only'} · ${retentionTitle(c.retention)} · ${c.pictures.map(p=>`<Picture ${p.picture}>`).join(', ')||'No native Pictures'}`));
-    if(!Array.isArray(rows)){panel.append(make('p','No captured Reference Map. Execute Context Prepare first or use a shot generated with dev06.'));return;}
+    if(!Array.isArray(rows)){panel.append(make('p','No captured Reference Map. Execute Context Prepare first or use a shot generated with dev06.'));return panel;}
     if(!rows.length)panel.append(make('p','No native Picture references in this context.'));
+    const tiles=referenceTiles(rows,refs);if(tiles.length){panel.append(make('div','Pictures and RefMods grouped by shared target (not a native Picture ID)',{fontSize:'11px',opacity:'.8'}),drawReferenceGroups(tiles,characters,onEdit));}
     for(const r of rows){
         const line=make('div',undefined,{display:'flex',alignItems:'center',gap:'10px',borderTop:'1px solid #555',paddingTop:'8px'});
         if(r.preview){const i=make('img',undefined,{width:'90px',height:'76px',objectFit:'contain',background:'#151515'});i.src=r.preview;line.append(i);}
         const body=make('div',undefined,{flex:'1'});body.append(make('strong',`picture_${r.input_slot} → <Picture ${r.picture}>${subjectLabels(entries,e=>(e.source_pictures||[]).includes(r.picture))?' → '+subjectLabels(entries,e=>(e.source_pictures||[]).includes(r.picture)):''}`),make('div',`${rowDetails(r)}${r.from?` · ${r.from.join('×')} → ${r.to.join('×')}`:''}`,{opacity:'.8'}));
         const c=make('button','Copy label');c.onclick=()=>copy(`<Picture ${r.picture}>`);line.append(body,c);panel.append(line);
     }
-    const all=make('button','Copy Reference Map');all.onclick=()=>copy(mapText(rows));panel.append(all);
+    for(const r of refs.filter(r=>!r.picture_only))panel.append(make('div','RefMod · '+refmodDetails(r),{borderTop:'1px solid #555',paddingTop:'8px'}));
+    const all=make('button','Copy Reference Map');all.style.alignSelf='flex-start';all.onclick=()=>copy(mapText(rows,refs));panel.append(all);return panel;
 }
 function socketLabels(node){for(const x of node.inputs||[]){if(/^picture_[1-9]$/.test(x.name||''))x.label=x.name;else if(x.name==='ref_images_bundle'){x.label='h3_ref_images';x.localized_name='h3_ref_images';}}}
 
@@ -80,17 +144,46 @@ function setupPrepare(node){
     const state=node.widgets?.find(w=>w.name==='editor_state');if(!state||!node.addWidget)return;
     node._contextPrepare07=true;
     // Preserve native serialization even when the legacy canvas collapses the field.
-    state.computeSize=()=>[0,-4];if(state.inputEl)state.inputEl.style.display='none';
+    function hideEditorState(){
+        state.options=state.options||{};state.options.getHeight=()=>0;state.options.getMinHeight=()=>0;state.options.getMaxHeight=()=>0;
+        state.computeSize=()=>[0,-4];state.draw=()=>{};try{state.hidden=true;}catch(_){}
+        if(state.inputEl?.style)state.inputEl.style.display='none';if(state.element?.style)state.element.style.display='none';
+    }
+    hideEditorState();
     let payload=null,dirty=true,previewPanel=null,previewWidget=null;
+    const openEditors=new Set();
+    function refreshEditors(){for(const e of [...openEditors]){if(!e.panel.isConnected){openEditors.delete(e);continue;}e.refresh();}}
     const status=node.addWidget('text','Context Status','IDLE · Execute node',null,{serialize:false,readOnly:true});if(status){status.disabled=true;status.tooltip='Last executed reference context; execute Prepare again after edits or source changes.';status.options={...(status.options||{}),tooltip:status.tooltip};}
     const mark=()=>{dirty=true;if(status)status.value='EDITED · Execute node to refresh';renderPreviews();node.graph?.change?.();app.graph?.setDirtyCanvas?.(true,true);};
     const read=()=>{try{const x=JSON.parse(state.value||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}};
     const write=(s,semantic=true)=>{state.value=JSON.stringify(s);state.callback?.(state.value);if(semantic)mark();else{renderPreviews();node.graph?.change?.();app.graph?.setDirtyCanvas?.(true,true);}};
+    // A disabled RefMod is diagnostic information, not an effective reference.
+    // Also suppress the previous ON capture immediately when the user turns OFF;
+    // its native Picture labels remain visible, explicitly marked as stale.
+    const effectiveView=()=>{
+        if(!payload)return {};
+        if(payload.enabled===false)return {...payload,references:(payload.references||[]).filter(r=>r.picture_only)};
+        if(node.widgets?.find(w=>w.name==='use_refmods')?.value!==false)return payload;
+        const refs=(payload.references||[]).filter(r=>r.picture_only);
+        const rows=(payload.reference_map||[]).map(r=>{
+            if(!r.character_slot)return r;
+            const fallback=refs.find(x=>Number(x.character_slot)===r.character_slot);
+            return {...r,label:fallback?.name||'Character '+r.character_slot};
+        });
+        const characters=(payload.characters||[]).filter(c=>c.pictures?.length).map(c=>{
+            if(!c.refmod_visual)return c;
+            const n=Number(c.character_id.slice(1));
+            const fallback=refs.find(x=>Number(x.character_slot)===n);
+            return {...c,name:fallback?.name||'Character '+n,description:fallback?.director_description||'',refmod_visual:false,retention:fallback?.retention||'auto'};
+        });
+        return {...payload,references:refs,reference_map:rows,characters};
+    };
     const previewIndex=(r)=>{const saved=read()._preview_selection?.[r.reference_id];const frames=r.previews||[];const i=saved&&saved.fingerprint===r.fingerprints?.visual?frames.findIndex(x=>x.index===saved.index):-1;return i>=0?i:0;};
     const previewHeight=()=>previewPanel?Number(previewPanel.dataset.h||26):26;
     if(typeof node.addDOMWidget==='function'){
         previewPanel=make('div',undefined,{boxSizing:'border-box',padding:'2px 6px',width:'100%',overflow:'hidden',display:'flex',flexDirection:'column',gap:'4px'});
         previewPanel.dataset.h='26';
+        if(typeof directorUI!=='undefined')directorUI.fixedLayout(previewPanel);
         previewWidget=node.addDOMWidget('director_context_mini_map','custom',previewPanel,{serialize:false,hideOnZoom:true,margin:0,getMinHeight:previewHeight,getMaxHeight:previewHeight,getHeight:previewHeight});
         if(previewWidget)previewWidget.serialize=false;
     }
@@ -108,33 +201,12 @@ function setupPrepare(node){
     function renderPreviews(){
         if(!previewPanel)return;
         previewPanel.replaceChildren();
-        const refs=payload?.references||[], rows=payload?.reference_map||[], chars=payload?.characters||[];
-        const tiles=[];
-        for(const c of chars){
-            const n=Number(String(c.character_id).slice(1)), r=refs.find(x=>x.assigned_slot===n&&!x.picture_only&&x.visual_active);
-            const ordinary=rows.find(x=>x.character_slot===n);
-            const src=r?.previews?.[previewIndex(r)]?.src||ordinary?.preview;
-            const editable=r||refs.find(x=>x.assigned_slot===n&&x.picture_only);
-            tiles.push({name:c.name,group:characterName(c.character_id),detail:(c.refmod_visual?'RefMod · ':'')+(c.pictures||[]).map(x=>`<Picture ${x.picture}>`).join(', '),src,ref:editable?.reference_id});
-        }
-        const grouped=new Map();
-        for(const r of rows.filter(x=>!x.character_slot)){
-            const group=r.target||'auto';const k=/^P[1-3]$/.test(group)||group==='scenery'?group:r.reference_key||String(r.input_slot);
-            if(!grouped.has(k)){const tile={name:r.label||targetTitle(group),group:targetTitle(group),detail:roleTitle(r.purpose||r.role),src:r.preview,slot:r.input_slot,count:1};grouped.set(k,tile);tiles.push(tile);}
-            else {const tile=grouped.get(k);tile.count++;tile.detail=tile.count+' Pictures';}
-        }
-        previewPanel.append(make('div',!payload?'Reference Map · Execute node':`${payload.reference_source||'References'} · ${dirty?'STALE / re-execute':'Last executed'} · ${rows.length} pictures`,{fontSize:'11px',color:dirty?'#e4c18c':'var(--input-text,#ddd)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}));
-        const grid=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px'});
-        for(const t of tiles){
-            const cell=make('button',undefined,{minWidth:'0',padding:'3px',background:'#242424',color:'#ddd',border:'1px solid #555',borderRadius:'4px',display:'flex',flexDirection:'column',alignItems:'center',height:'112px',overflow:'hidden',cursor:'pointer'});
-            cell.type='button';cell.title=`${t.group} · ${t.name} · ${t.detail} — Edit Context`;
-            const title=make('div',`${t.group} · ${t.name}`,{fontSize:'10px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',width:'100%'});
-            if(t.src){const img=make('img',undefined,{height:'70px',width:'100%',objectFit:'contain',background:'#151515'});img.src=t.src;cell.append(title,img);}else cell.append(title,make('div','No preview',{height:'70px',paddingTop:'20px',fontSize:'11px',color:'#aaa'}));
-            cell.append(make('div',t.detail||'No native Pictures',{fontSize:'10px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',width:'100%'}));
-            cell.onpointerdown=e=>e.stopPropagation();cell.onclick=e=>{e.stopPropagation();if(t.ref&& !t.ref.startsWith('picture_character_'))openRefMods(t.ref);else openPictures(t.slot);};grid.append(cell);
-        }
-        previewPanel.append(grid);
-        const h=26+Math.ceil(tiles.length/2)*116;previewPanel.dataset.h=String(h);
+        const view=effectiveView(), refs=view.references||[], rows=view.reference_map||[];
+        const tiles=referenceTiles(rows,refs), groups=referenceGroups(tiles);
+        previewPanel.append(make('div',!payload?'References · Execute node':`${payload.reference_source||'References'} · ${dirty?'STALE / re-execute':'Last executed'} · ${referenceCounts(refs.filter(r=>!r.picture_only).length,rows.length)||'No references'}`,{fontSize:'11px',color:dirty?'#e4c18c':'var(--input-text,#ddd)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}));
+        if(tiles.length){const grid=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px'});for(const [key,items] of groups)grid.append(entityButton(key,items,view.characters||[],openEntity));previewPanel.append(grid);}
+        else if(payload)previewPanel.append(make('div','No references',{fontSize:'11px',opacity:'.8'}));
+        const h=26+Math.ceil(groups.length/2)*112;previewPanel.dataset.h=String(h);
         // A fixed-height DOM widget: the frontend's computeSize already includes
         // this height. Never add a delta to the persisted node size after reload.
         for(const name of ['height','min-height','max-height','--comfy-widget-height','--comfy-widget-min-height','--comfy-widget-max-height'])previewPanel.style.setProperty(name,h+'px');
@@ -142,18 +214,45 @@ function setupPrepare(node){
         fitPreviewHeight();
         node.setDirtyCanvas?.(true,true);
     }
+    function editTile(t){openEntity(entityKey(t),null,t);}
+    function openEntity(key,existingPanel=null,selected=null){
+        const panel=existingPanel||modal('Director · Edit Entity');
+        const entry={panel,refresh:()=>{openEditors.delete(entry);const active=referenceTiles(effectiveView().reference_map||[],effectiveView().references||[]);const moved=selected&&active.find(t=>t.kind===selected.kind&&t.key===selected.key);openEntity(moved?entityKey(moved):key,panel,moved||selected);}};
+        for(const e of [...openEditors])if(!e.panel.isConnected||e.panel===panel)openEditors.delete(e);
+        openEditors.add(entry);
+        if(existingPanel)while(panel.children.length>1)panel.lastElementChild.remove();
+        const tiles=referenceTiles(effectiveView().reference_map||[],effectiveView().references||[]);
+        const groups=referenceGroups(tiles), group=groups.find(([k])=>k===key);
+        if(!group){panel.append(make('p','This entity is no longer active. Its saved reference assignments are retained.'));return;}
+        const items=group[1];
+        panel.append(make('strong',entityTitle(items,effectiveView().characters||[])),make('p',dirty?'Showing last executed entity membership. Execute node to update assignments.':'Select a reference to edit within this entity.'));
+        const grid=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'4px'});
+        for(const t of items)grid.append(referenceTile(t,chosen=>openEntity(key,panel,chosen)));
+        panel.append(grid);
+        const t=selected&&items.find(x=>x.kind===selected.kind&&x.key===selected.key)||items[0];selected=t;
+        // Use the very same editor functions and stored reference identity;
+        // no duplicate editing state and no extra backend calls.
+        const body=make('div',undefined,{display:'flex',flexDirection:'column',gap:'8px'});
+        body.append(make('strong',t.kind==='R'?'Edit RefMod':'Edit Picture'));
+        panel.append(body);
+        if(t.kind==='R')openRefMods(t.key,body,key);
+        else openPictures(t.slot,body,key);
+    }
     // Wiring changes invalidate the last executed mapping. Upstream image changes
     // cannot always be seen locally; the modal always identifies its execution state.
     const changed=node.onConnectionsChange;node.onConnectionsChange=function(){const r=changed?.apply(this,arguments);mark();return r;};
-    const toggle=node.widgets?.find(w=>w.name==='use_refmods');if(toggle){const old=toggle.callback;toggle.callback=function(){const r=old?.apply(this,arguments);mark();return r;};}
-    function openRefMods(selectedReference){
-        const panel=modal('Director · Edit RefMods');
+    const toggle=node.widgets?.find(w=>w.name==='use_refmods');if(toggle){const old=toggle.callback;toggle.callback=function(){const r=old?.apply(this,arguments);mark();refreshEditors();return r;};}
+    function openRefMods(selectedReference,existingPanel=null,entity=null){
+        const panel=existingPanel||modal('Director · Edit RefMods');
+        if(existingPanel&&!entity)while(panel.children.length>1)panel.lastElementChild.remove();
+        let currentReference=selectedReference;
+        if(!entity){const entry={panel,refresh:()=>{openEditors.delete(entry);openRefMods(currentReference,panel);}};for(const e of openEditors)if(!e.panel.isConnected)openEditors.delete(e);openEditors.add(entry);}
         if(!payload){panel.append(make('p','Connect references and Execute node first. No LLM is required.'));return;}
         panel.append(make('p','RefMods and Pictures use the same Character targets. Assign each visual RefMod independently.')); 
         if(payload.audio_warning)panel.append(make('div',payload.audio_warning,{color:'#ffd28d',whiteSpace:'pre-wrap'}));
-        const refs=payload.references||[];
-        const visibleRefs=refs.filter(r=>!r.picture_only);if(!visibleRefs.length){panel.append(make('p','No RefMods connected.'));return;}
-        const pick=select(visibleRefs.map(r=>[r.reference_id,`${r.name}${r.assigned_slot?' · Character '+r.assigned_slot:''}${r.picture_only?(r.assigned_slot?' · Picture-only':' · Inactive Picture-only slot'):(r.visual_active?' · RefMod (visual)':' · RefMod (no active visual)')}`]),selectedReference||visibleRefs[0]?.reference_id);pick.title='Choose a reference to edit; assign a RefMod using Assign RefMod to Character below.';
+        const refs=effectiveView().references||[];
+        const visibleRefs=refs.filter(r=>!r.picture_only&&(!entity||entityKey({kind:'R',key:r.reference_id,group:r.assigned_slot?'C'+r.assigned_slot:'unassigned'})===entity));if(!visibleRefs.length){panel.append(make('p',node.widgets?.find(w=>w.name==='use_refmods')?.value===false?'Director RefMods disabled. Saved assignments are retained.':'No active RefMods in the last executed context.'));return;}
+        const pick=select(visibleRefs.map(r=>[r.reference_id,`${r.name}${r.assigned_slot?' · Character '+r.assigned_slot:''}${r.picture_only?(r.assigned_slot?' · Picture-only':' · Inactive Picture-only slot'):(r.visual_active?' · RefMod (visual)':' · RefMod (no active visual)')}`]),visibleRefs.some(r=>r.reference_id===selectedReference)?selectedReference:visibleRefs[0]?.reference_id);pick.title='Choose a reference to edit; assign a RefMod using Assign RefMod to Character below.';
         const refbox=make('div',undefined,{display:'flex',flexDirection:'column',gap:'8px'});panel.append(label('Select reference to edit',pick),refbox);
         function renderRef(){
             refbox.replaceChildren();const r=refs.find(x=>x.reference_id===pick.value);if(!r)return;
@@ -168,38 +267,54 @@ function setupPrepare(node){
             refbox.append(label('Director name',n),label('Reference role',role),label(r.picture_only?'Fixed Character slot':'Assign RefMod to Character',slot),label('Director description',d),label('Character retention',retention));
             const save=()=>{const s=read();s[r.reference_id]={...(s[r.reference_id]||{}),name:n.value,description:d.value,role:role.value,character_slot:slot.value,retention:retention.value,fingerprints:r.fingerprints||{}};r.override_applied=true;write(s);};
             for(const e of [n,d])e.oninput=save;role.onchange=save;slot.onchange=save;retention.onchange=save;
-            const reset=make('button','Reset selected reference');reset.onclick=()=>{const s=read();delete s[r.reference_id];if(s._preview_selection)delete s._preview_selection[r.reference_id];r.override_applied=false;write(s);r.name=r.original_name;r.director_description=r.original_description;r.role=r.default_role;r.character_slot=r.picture_only?r.reference_id.slice(-1):'auto';r.retention='auto';renderRef();};refbox.append(reset);
+            const reset=make('button','Reset selected reference');if(typeof directorUI!=='undefined')directorUI.styleButton(reset,'danger',true);reset.style.alignSelf='flex-start';reset.onclick=()=>{const s=read();delete s[r.reference_id];if(s._preview_selection)delete s._preview_selection[r.reference_id];r.override_applied=false;write(s);r.name=r.original_name;r.director_description=r.original_description;r.role=r.default_role;r.character_slot=r.picture_only?r.reference_id.slice(-1):'auto';r.retention='auto';renderRef();};refbox.append(reset);
         }
-        pick.onchange=renderRef;renderRef();
+        pick.onchange=()=>{currentReference=pick.value;renderRef();};currentReference=pick.value;renderRef();
         panel.append(make('p','Changes are saved in the node. Execute node to refresh context.'));
     }
-    function openPictures(selectedSlot){
-        const panel=modal('Director · Edit Picture References');
+    function openPictures(selectedSlot,existingPanel=null,entity=null){
+        const panel=existingPanel||modal('Director · Edit Picture References');
+        if(existingPanel&&!entity)while(panel.children.length>1)panel.lastElementChild.remove();
+        if(!entity){const entry={panel,refresh:()=>{openEditors.delete(entry);openPictures(selectedSlot,panel);}};for(const e of openEditors)if(!e.panel.isConnected)openEditors.delete(e);openEditors.add(entry);}
         if(!payload){panel.append(make('p','Connect references and Execute node first. No LLM is required.'));return;}
-        const rows=payload.reference_map||[];
+        const allRows=effectiveView().reference_map||[];
+        const rows=entity?allRows.filter(r=>entityKey({kind:'I',key:r.reference_key,slot:r.input_slot,group:r.character_slot?'C'+r.character_slot:r.target||'auto'})===entity):allRows;
         if(read()._picture_schema!==2){panel.append(make('p','Legacy assignments have not been migrated yet. Execute node again before editing Pictures.'));return;}
         panel.append(make('p',`${rows.length} Pictures · Assign target, purpose and retention independently. Auto leaves classification to Pass #1.`));
         if(!rows.length){panel.append(make('p','No Pictures connected.'));return;}
         if(dirty)panel.append(make('p','Showing last executed Pictures. Execute node after changing upstream images.',{color:'#e4c18c'}));
-        const reset=make('button','Set all displayed Pictures to Auto');
+        const reset=make('button','Set all displayed Pictures to Auto');if(typeof directorUI!=='undefined')directorUI.styleButton(reset,'danger',true);reset.style.alignSelf='flex-start';
         const list=make('div',undefined,{display:'flex',flexDirection:'column',gap:'8px'});
         const names=make('div',undefined,{display:'flex',flexDirection:'column',gap:'6px'});
+        const targetSelects=[];
+        function refreshTargetLabels(){
+            const st=read();
+            for(const select of targetSelects)for(const option of select.options){
+                const v=option.value,title=targetTitle(v);
+                const c=(effectiveView().characters||[]).find(x=>x.character_id===v);
+                const n=/^C[1-3]$/.test(v)?Number(v.slice(1)):0;
+                const hasPicture=n&&allRows.some(r=>(st._picture_items?.[r.reference_key]||r.editor_options||{}).target===v);
+                const activeRef=n&&(effectiveView().references||[]).find(r=>!r.picture_only&&r.assigned_slot===n&&r.visual_active);
+                const name=activeRef?(activeRef.override_applied?st[activeRef.reference_id]?.name||activeRef.name:activeRef.name):hasPicture?(st['picture_character_'+n]?.name||(!c?.name_is_placeholder&&!c?.refmod_visual?c?.name:'')||''):'';
+                option.textContent=name&&name!==title?title+' — '+name:title;
+            }
+        }
         function renderNames(){
             names.replaceChildren();const st=read();const targetsInUse=new Set(rows.map(r=>(st._picture_items?.[r.reference_key]||r.editor_options||{}).target));
             for(const n of [1,2,3]){
                 if(!targetsInUse.has('C'+n))continue;
-                if((payload.references||[]).some(r=>!r.picture_only&&r.assigned_slot===n&&r.visual_active))continue;
-                const key='picture_character_'+n,r=(payload.references||[]).find(x=>x.reference_id===key),saved=st[key]||{};
+                if((effectiveView().references||[]).some(r=>!r.picture_only&&r.assigned_slot===n&&r.visual_active))continue;
+                const key='picture_character_'+n,r=(effectiveView().references||[]).find(x=>x.reference_id===key),saved=st[key]||{};
                 const name=input(saved.name??r?.name??'Character '+n,'Director name');
                 const description=input(saved.description??r?.director_description,'Optional character description');
                 const retain=select(retentionOptions,saved.retention??r?.retention??'auto');
                 const row=make('div',undefined,{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',gap:'6px'});
                 row.append(label('Character '+n+' name',name),label('Identity description',description),label('Subject retention',retain));names.append(row);
-                const save=()=>{const s=read();s[key]={...(s[key]||{}),name:name.value,description:description.value,retention:retain.value};write(s);};name.oninput=save;description.oninput=save;retain.onchange=save;
+                const save=()=>{const s=read();s[key]={...(s[key]||{}),name:name.value,description:description.value,retention:retain.value};write(s);refreshTargetLabels();};name.oninput=save;description.oninput=save;retain.onchange=save;
             }
         }
         function renderRows(){
-            list.replaceChildren();
+            list.replaceChildren();targetSelects.length=0;
             for(const r of rows){
                 const opts=read()._picture_items?.[r.reference_key]||r.editor_options||{target:'auto',purpose:'auto',retention:'auto'};
                 const line=make('div',undefined,{display:'flex',alignItems:'flex-start',gap:'10px',borderTop:'1px solid #555',paddingTop:'8px'});
@@ -207,7 +322,7 @@ function setupPrepare(node){
                 const thumb=make('img',undefined,{width:'96px',height:'96px',flex:'0 0 96px',objectFit:'contain',background:'#151515',cursor:'zoom-in'});if(r.preview)thumb.src=r.preview;thumb.title='Preview';thumb.onclick=()=>{const p=modal('Picture preview');const img=make('img',undefined,{width:'100%',maxHeight:'75vh',objectFit:'contain'});if(r.preview)img.src=r.preview;p.append(img);};line.append(thumb);
                 const controls=make('div',undefined,{flex:'1',minWidth:'0',display:'flex',flexDirection:'column',gap:'5px'});
                 const choices=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'6px'});
-                const target=select(targets.map(([v,title])=>{const c=(payload.characters||[]).find(x=>x.character_id===v&&!x.name_is_placeholder);return [v,c?title+' — '+c.name:title];}),opts.target||'auto');
+                const target=select(targets,opts.target||'auto');targetSelects.push(target);
                 const purpose=select(purposeOptions(target.value).map(x=>[x,roleTitle(x)]),opts.purpose||'auto');
                 const retention=select(retentionOptions,opts.retention||'auto');
                 for(const e of [target,purpose,retention]){e.style.width='100%';e.style.minWidth='0';}
@@ -218,32 +333,53 @@ function setupPrepare(node){
                 const pct=make('span',percent.value+'%');const frame=make('div',undefined,{display:'flex',gap:'6px',alignItems:'center',flexWrap:'wrap'});frame.append(make('span','Middle frame position'),timing,percent,pct);controls.append(frame);
                 const updateFrame=()=>{frame.style.display=purpose.value==='middle_frame'?'flex':'none';percent.style.display=pct.style.display=timing.value==='percent'?'':'none';pct.textContent=percent.value+'%';hint.placeholder=purpose.value==='body detail'?'Describe body part and relevant features':'Optional reference hint';};
                 const store=()=>{const s=read();s._picture_schema=2;s._picture_items??={};delete s._picture_options;const v={target:target.value,purpose:purpose.value,retention:retention.value,label:hint.value};if(purpose.value==='middle_frame')v.position_percent=timing.value==='auto'?null:Number(percent.value);s._picture_items[r.reference_key]=v;write(s);updateFrame();};
-                target.onchange=()=>{purpose.replaceChildren();for(const x of purposeOptions(target.value)){const o=make('option',roleTitle(x));o.value=x;purpose.append(o);}purpose.value=purposeOptions(target.value)[0];store();renderNames();};purpose.onchange=store;retention.onchange=store;hint.oninput=store;timing.onchange=store;percent.oninput=store;
+                target.onchange=()=>{purpose.replaceChildren();for(const x of purposeOptions(target.value)){const o=make('option',roleTitle(x));o.value=x;purpose.append(o);}purpose.value=purposeOptions(target.value)[0];store();renderNames();refreshTargetLabels();};purpose.onchange=store;retention.onchange=store;hint.oninput=store;timing.onchange=store;percent.oninput=store;
                 updateFrame();line.append(controls);list.append(line);
             }
-            renderNames();
+            renderNames();refreshTargetLabels();
         }
         reset.onclick=()=>{if(typeof window!=='undefined'&&window.confirm&&!window.confirm('Reset target, purpose, retention and hint for all displayed Pictures?'))return;const s=read();s._picture_schema=2;s._picture_items??={};delete s._picture_options;for(const r of rows)s._picture_items[r.reference_key]={target:'auto',purpose:'auto',retention:'auto',label:''};write(s);renderRows();};
         panel.append(reset,list,names,make('p','Changes are saved in the node. Execute node to refresh prepared context and Reference Map.'));renderRows();
     }
-    button(node,'Edit Pictures',()=>openPictures(),'Execute Prepare first; assign Picture roles, purposes, hints and retention. Execute again to refresh the Reference Map.');
-    button(node,'Edit RefMods',()=>openRefMods(),'Execute Prepare first; edit visual RefMod casting, descriptions and previews. Native weights are unchanged.');
-    button(node,'View Reference Map',()=>viewMap(payload?.reference_map,'Director · Current Reference Map',(!payload?'Not executed yet.':dirty?'STALE — execute node to refresh. Last executed map shown.':'Last executed Context Prepare — re-execute after upstream changes.')+(payload?.status?'\n'+payload.status:''),payload?.characters||[]),'Show the last executed mapping from physical slots to native Picture labels; re-execute after input or editor changes.');
+    // Keep an accessibility/legacy fallback if DOM widgets are unavailable.
+    if(!previewWidget){
+        button(node,'Edit Pictures',()=>openPictures(),'Execute Prepare first; assign Picture roles, purposes, hints and retention.');
+        button(node,'Edit RefMods',()=>openRefMods(),'Execute Prepare first; edit RefMod casting and descriptions.');
+    }
+    function currentMap(existingPanel=null){
+        const view=effectiveView();
+        const detail=(!payload?'Not executed yet.':dirty?'STALE — execute node to refresh. Last executed Pictures shown.':'Last executed Context Prepare — re-execute after upstream changes.')+(payload?.status?'\n'+payload.status:'');
+        const panel=viewMap(view.reference_map,'Director · Current Reference Map',detail,view.characters||[],[],view.references||[],editTile,existingPanel);
+        const entry={panel,refresh:()=>{openEditors.delete(entry);currentMap(panel);}};
+        for(const e of [...openEditors])if(!e.panel.isConnected||e.panel===panel)openEditors.delete(e);
+        openEditors.add(entry);
+    }
+    function savedMap(){
+        const shots=node.__directorSavedShotSources?.()||[];
+        if(!shots.length){modal('Director · Saved Shot Reference Map').append(make('p','No connected Shot Editor found. Connect this Context Prepare to a Director Core and Shot Editor.'));return;}
+        const show=shot=>{let data;try{data=JSON.parse(shot.widgets?.find(w=>w.name==='shot_analysis')?.value||'{}');}catch{data={};}
+            // Old captures only contain characters and native Pictures; never
+            // use current RefMods or previews to impersonate saved references.
+            const chars=data.director_reference_characters||[];
+            const refs=chars.filter(c=>c.refmod_visual).map(c=>({reference_id:'captured:'+c.character_id,name:c.name,role:'character',visual_active:true,assigned_slot:Number(c.character_id.slice(1)),previews:[],retention:c.retention}));
+            viewMap(data.director_reference_map,'Director · Saved Shot Reference Map','Captured shot mapping only. RefMod entries indicate captured visual casting, not current source IDs or previews. Subject labels are from the captured analysis; manual prompt edits may differ.',chars,data.reference_contract?.allowed_subjects||[],refs);};
+        if(shots.length===1){show(shots[0]);return;}
+        const panel=modal('Director · Choose Saved Shot');for(const shot of shots){const b=make('button',`${shot.title||'Shot Editor'} #${shot.id}`);b.onclick=()=>show(shot);panel.append(b);}
+    }
+    // Keep native controls as the fallback; normal frontends use compact tools.
+    const mapButton=button(node,'View Reference Map',()=>currentMap(),'Show last executed Picture and RefMod mapping.');
+    const savedButton=button(node,'View Saved Reference Map',savedMap,'Inspect the connected Shot Editor’s captured Reference Map.');
+    if(typeof directorUI!=='undefined'&&typeof node.addDOMWidget==='function'){
+        const bar=directorUI.toolbar(node,'director_context_actions',[directorUI.button('reference map',()=>currentMap(),'neutral',mapButton.tooltip),directorUI.button('saved shot map',savedMap,'neutral',savedButton.tooltip)]);
+        if(bar)for(const w of [mapButton,savedButton]){w.computeSize=()=>[0,-4];w.draw=()=>{};w.hidden=true;}
+    }
     // Size only after all buttons exist; configure may restore an oversized size.
     renderPreviews();
-    const configured=node.onConfigure;node.onConfigure=function(){const r=configured?.apply(this,arguments);fitPreviewHeight();return r;};
+    const configured=node.onConfigure;node.onConfigure=function(){const r=configured?.apply(this,arguments);hideEditorState();fitPreviewHeight();return r;};
     const executed=node.onExecuted;node.onExecuted=function(message){executed?.apply(this,arguments);let raw=message?.context_prepare_ui;if(Array.isArray(raw))raw=raw[0];if(!raw)return;try{payload=typeof raw==='string'?JSON.parse(raw):raw;
         if(payload.migrated_items&&payload.migration_source!=null&&String(state.value||'{}')===String(payload.migration_source||'{}')){
             const migrated=read();migrated._picture_schema=2;migrated._picture_items=payload.migrated_items;if(migrated._picture_options)migrated._legacy_picture_options=migrated._picture_options;delete migrated._picture_options;write(migrated,false);
         }
-        dirty=read()._picture_schema!==2;if(status)status.value=(payload.audio_warning?'AUDIO REFMODS ACTIVE · ':'')+payload.status.split('\n')[0];renderPreviews();app.graph?.setDirtyCanvas?.(true,true);}catch(e){if(status)status.value='Context UI error: '+String(e);}};
+        dirty=read()._picture_schema!==2;if(status)status.value=(payload.audio_warning?'AUDIO REFMODS ACTIVE · ':'')+payload.status.split('\n')[0];renderPreviews();refreshEditors();app.graph?.setDirtyCanvas?.(true,true);}catch(e){if(status)status.value='Context UI error: '+String(e);}};
 }
-function setupShot(node){
-    if(node._contextMap06||!node.addWidget)return;node._contextMap06=true;
-    button(node,'View Saved Reference Map',()=>{
-        let data;try{data=JSON.parse(node.widgets?.find(w=>w.name==='shot_analysis')?.value||'{}');}catch{data={};}
-        const rows=data.director_reference_map;
-        viewMap(rows,'Director · Saved Shot Reference Map','Materialized shot mapping only. Subject labels are from the captured analysis contract; manual prompt edits may differ. Current Context Prepare inputs may differ.',data.director_reference_characters||[],data.reference_contract?.allowed_subjects||[]);
-    },'Inspect the captured shot Reference Map; it may differ from the current Prepare inputs.');
-}
-app.registerExtension({name:'obvpm.director.context-prepare.dev10',nodeCreated(n){if(isPrepare(n.comfyClass)||isPrepare(n.type))setupPrepare(n);if(n.comfyClass===SHOT||n.type===SHOT)setupShot(n);},loadedGraphNode(n){if(isPrepare(n.comfyClass)||isPrepare(n.type)){setupPrepare(n);socketLabels(n);n._directorFitContextPreview?.();}if(n.comfyClass===SHOT||n.type===SHOT)setupShot(n);},async beforeRegisterNodeDef(t,d){if(!isPrepare(d.name)&&d.name!==SHOT)return;const old=t.prototype.onNodeCreated;t.prototype.onNodeCreated=function(){const r=old?.apply(this,arguments);if(isPrepare(d.name))setupPrepare(this);else setupShot(this);return r;};}});
+app.registerExtension({name:'obvpm.director.context-prepare.dev10',nodeCreated(n){if(isPrepare(n.comfyClass)||isPrepare(n.type))setupPrepare(n);},loadedGraphNode(n){if(isPrepare(n.comfyClass)||isPrepare(n.type)){setupPrepare(n);socketLabels(n);n._directorFitContextPreview?.();}},async beforeRegisterNodeDef(t,d){if(!isPrepare(d.name))return;const old=t.prototype.onNodeCreated;t.prototype.onNodeCreated=function(){const r=old?.apply(this,arguments);setupPrepare(this);return r;};}});

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7.2 — UI & Reliability Update
+
+- Introduce compact, theme-aware public-facing Director controls inspired by native OBVPM, with grouped toolbars, clearer status text and fewer unused layout rows.
+- Rework Context Prepare around entity cards, combined Picture/RefMod thumbnails, scoped reference editors, and a separate captured Shot Reference Map. Preserve Picture roles by image fingerprint, including inactive references.
+- Suppress inactive RefMods in the current effective map, thumbnails and copied map when `use_refmods` is OFF; retain Picture references, native-stack warnings and saved overrides. Keep the saved shot map historical.
+- Fix flexible blank space in Nodes 2.0 using scoped fixed-height toolbar/readout rows. Only the intended prompt editor grows. Preserve native fallback controls and wrapping on narrow nodes.
+- Switching Core materialized ON → OFF also opens its connected Shot Editor gate. No reverse or ON coupling.
+- Recover DIRECT and native Seed Hunt tracking after cancelled/deleted pending jobs or missed execution events using prompt-ID-specific Queue/History reconciliation. Poll only while tracking Director-owned jobs. Keep the lock on failed requests or active jobs, and report blocked clicks instead of silently returning.
+- Preserve partial-execution targeting, fresh-capture validation, duplicate-submission safeguards and native H3 conditioning. No changes to prompt skills, Validator rules, backend defaults or timeline/audio engine.
+- Update all four public portable workspaces and Quick Start notes. Preserve the historical Core workflow as a test fixture rather than a current example.
+- Transition to GPL-3.0-only; retain original MIT notices and credit the public Timeline UI design reference (see NOTICE.md).
+
 ## v0.7.1 — Multi-Backend Director
 
 - Adopt the maintainer-tested native Ollama layout: shared Connectivity and independent Options inside Core, internal VRAM Handoff, model-default sampling, 240-second timeouts.

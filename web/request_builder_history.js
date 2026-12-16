@@ -2,6 +2,7 @@
 // H3-DIRECTOR-CONTEXT-DEV09
 // H3-DIRECTOR-CONTEXT-DEV07
 import { app } from "../../scripts/app.js";
+import { directorUI } from "./director_ui.js";
 
 // History belongs to its Request Builder inside the ComfyUI workflow JSON.
 // No browser-wide storage, timeline/Recipe synchronization, or backend storage.
@@ -194,15 +195,18 @@ function addHistoryButton(node, name, handler) {
     if (w) { const tip=HISTORY_TIPS[name.replace(/^History · /, "")]; if(tip) w.tooltip=tip; w.options = {...(w.options || {}), serialize: false, ...(tip?{tooltip:tip}:{})}; }
 }
 
-// DOM rows allow two genuine independent buttons at every node width.
-// Older frontends without addDOMWidget retain the four native buttons.
-function addHistoryRow(node, name, actions) {
+// Compact history toolbar, with Delete deliberately separated.
+// Older frontends without addDOMWidget retain native action buttons.
+function addHistoryRow(node, name, actions, right=false) {
     if (typeof node.addDOMWidget !== "function" || typeof document === "undefined") return false;
+    if(typeof directorUI!=="undefined") {
+        return !!directorUI.toolbar(node,name,actions.map(([label,handler])=>directorUI.button(label,()=>handler(node),label==="Delete"?"danger":"neutral",HISTORY_TIPS[label],label==="Delete")),{right});
+    }
     const row = document.createElement("div");
     const h = HISTORY_ROW_HEIGHT;
     // Constrain both the graph layout and the actual HTML element. A CSS grid
     // with stretch alignment alone can expand to fill the DOM overlay's slot.
-    row.style.cssText = `display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:${h}px;gap:4px;width:100%;height:${h}px!important;min-height:${h}px!important;max-height:${h}px!important;flex:0 0 ${h}px;box-sizing:border-box;padding:0 10px;align-items:center;align-content:start;overflow:hidden;--comfy-widget-height:${h}px;--comfy-widget-min-height:${h}px;--comfy-widget-max-height:${h}px;`;
+    row.style.cssText = `display:grid;grid-template-columns:repeat(${actions.length},minmax(0,1fr));grid-template-rows:${h}px;gap:4px;width:100%;height:${h}px!important;min-height:${h}px!important;max-height:${h}px!important;flex:0 0 ${h}px;box-sizing:border-box;padding:0 10px;align-items:center;align-content:start;overflow:hidden;--comfy-widget-height:${h}px;--comfy-widget-min-height:${h}px;--comfy-widget-max-height:${h}px;`;
     for (const [label, handler] of actions) {
         const button = document.createElement("button");
         button.type = "button";
@@ -289,17 +293,15 @@ function importHistory(node) {
 function attachHistory(node) {
     if (node.__directorHistory || !node.addWidget || !node.widgets?.some(w=>w.name === "direction") || (!bundleDirectionOnly(node) && !node.widgets?.some(w=>w.name === "reference_roles"))) return;
     node.__directorHistory = {cursor: -1, draft: widgetsPair(node), applying: false};
-    if (!addHistoryRow(node,"director_history_navigation",[["◀ Previous",previous],["Next ▶",next]])) {
+    if (!addHistoryRow(node,"director_history_actions",[["◀ Previous",previous],["Next ▶",next],["Save",save],["Export History",exportHistory],["Import History",importHistory]])) {
         addHistoryButton(node, "History · ◀ Previous", previous);
         addHistoryButton(node, "History · Next ▶", next);
-    }
-    if (!addHistoryRow(node,"director_history_edit",[["Save",save],["Delete",removeSelected]])) {
         addHistoryButton(node, "History · Save", save);
-        addHistoryButton(node, "History · Delete", removeSelected);
-    }
-    if (!addHistoryRow(node,"director_history_transfer",[["Export History",exportHistory],["Import History",importHistory]])) {
         addHistoryButton(node, "Export History", exportHistory);
         addHistoryButton(node, "Import History", importHistory);
+    }
+    if (!addHistoryRow(node,"director_history_delete",[["Delete",removeSelected]],true)) {
+        addHistoryButton(node, "History · Delete", removeSelected);
     }
     if (["H3DirectorContextRequestBuilder", "H3DirectorContextRequestBuilderBundle"].includes(node.comfyClass) || ["H3DirectorContextRequestBuilder", "H3DirectorContextRequestBuilderBundle"].includes(node.type)) {
         const duration = node.addWidget("text", "director_effective_duration", "Duration: execute node", null, {serialize:false,readOnly:true});

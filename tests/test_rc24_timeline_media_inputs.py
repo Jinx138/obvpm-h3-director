@@ -73,7 +73,7 @@ class TestReservedInputsAndPictureNumbering(unittest.TestCase):
         self.assertEqual(spec["required"]["reference_roles"][0], "STRING")
 
     def test_example_graph_has_no_duration_output_and_preserves_restore_group(self):
-        example = json.loads((ROOT / 'examples' / 'H3-Director-Core-Workspace.json').read_text())
+        example = json.loads((ROOT / 'tests' / 'fixtures' / 'H3-Director-Core-Workspace.json').read_text())
         builder = next(n for n in example['nodes'] if n['type'] == 'H3DirectorRequestBuilder')
         self.assertEqual([o['name'] for o in builder['outputs']],
                          list(H3DirectorRequestBuilder.RETURN_NAMES))

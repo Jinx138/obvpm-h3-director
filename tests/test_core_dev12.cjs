@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const file=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/H3-Director-Core-Workspace.json')));
+const file=JSON.parse(fs.readFileSync(path.join(__dirname,'../tests/fixtures/H3-Director-Core-Workspace.json')));
 const definition=file.definitions.subgraphs[0];
 const callbacks=[];let ext;
 function graph(data){

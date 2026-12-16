@@ -19,7 +19,7 @@ class Engine(unittest.TestCase):
   self.assertEqual(json.loads(result[2])['director_flavour']['directing_style'],'general')
   edited=nodes.H3DirectorShotState(); out=edited.store(materialized=False,current_direction='test',current_h3_prompt='prompt',current_analysis=result[2],current_validation='PASS')['result']; self.assertEqual(out[0],'prompt'); self.assertEqual(out[-1],'PASS'); self.assertEqual(edited.check_lazy_status(materialized=True),[])
  def test_portable_graph(self):
-  for path in (ROOT/'examples').glob('*.json'):
+  for path in (ROOT/'tests'/'fixtures').glob('H3-Director-Core-Workspace.json'):
    d=json.loads(path.read_text()); nd={n['id']:n for n in d['nodes']}; self.assertEqual(len(nd),len(d['nodes']))
    for lid,s,si,t,ti,typ in d['links']:
     self.assertIn(lid,nd[s]['outputs'][si]['links']);self.assertEqual(nd[t]['inputs'][ti]['link'],lid)

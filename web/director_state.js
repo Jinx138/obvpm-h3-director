@@ -1,6 +1,7 @@
 // H3-DIRECTOR-CONTEXT-DEV07
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { directorUI } from "./director_ui.js";
 
 // H3-DIRECTOR-OBVPM-COMPAT-DEV13. Frontend only. Native queue/hunting unchanged.
 // A native full queue serializes the Recipe literal before execution. Prepare
@@ -200,6 +201,91 @@ function capturedShot(detail,editorId) {
     catch (_) {return null;}
 }
 
+// Reconcile accepted prompt IDs even if a pending job was deleted without a
+// terminal WebSocket event. Only poll while a Director-owned job is open.
+const DIRECTOR_JOB_POLL_MS = 3000;
+async function directorJobJSON(path) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), 8000);
+    try {
+        const response = await api.fetchApi(path, {cache:"no-store", signal:controller.signal});
+        if (!response.ok) throw new Error(`HTTP ${response.status} for ${path}`);
+        return await response.json();
+    } finally { clearTimeout(timer); }
+}
+function directorQueueIds(q) {
+    if (!Array.isArray(q?.queue_running) || !Array.isArray(q?.queue_pending))
+        throw new Error("Unrecognized /queue response");
+    const ids = new Set();
+    for (const row of [...q.queue_running, ...q.queue_pending]) {
+        if (!Array.isArray(row) || typeof row[1] !== "string" || !row[1])
+            throw new Error("Unrecognized /queue entry");
+        ids.add(row[1]);
+    }
+    return ids;
+}
+function directorHistoryOutcome(record) {
+    const st = record?.status;
+    const messages = Array.isArray(st?.messages) ? st.messages : [];
+    if (messages.some(m=>m?.[0]==="execution_interrupted")) return "execution_interrupted";
+    if (st?.status_str==="error" || messages.some(m=>m?.[0]==="execution_error")) return "execution_error";
+    if ((st?.status_str==="success" && st?.completed===true) ||
+        messages.some(m=>m?.[0]==="execution_success")) return "execution_success";
+    return null;
+}
+function monitorDirectorJobs(ids, terminal, notify) {
+    let closed=false, timer, inFlight=null, warned=false;
+    const missingSince=new Map();
+    async function reconcile() {
+        const open=[...ids].filter(id=>!terminal.has(id));
+        if(closed || !open.length)return;
+        let active;
+        try {active=directorQueueIds(await directorJobJSON("/queue"));}
+        catch(error) {
+            missingSince.clear();
+            if(!closed&&!warned)console.warn("[OBVPM Director] Queue reconciliation unavailable; retaining job lock",error);
+            warned=true;return;
+        }
+        if(closed)return;
+        warned=false;
+        for(const id of open) {
+            if(closed)return;
+            if(terminal.has(id)||active.has(id)){missingSince.delete(id);continue;}
+            let history;
+            try {
+                history=await directorJobJSON("/history/"+encodeURIComponent(id));
+                if(!history || typeof history!=="object" || Array.isArray(history))throw new Error("Unrecognized /history response");
+            }catch(error){missingSince.delete(id);continue;}
+            // A WebSocket event may have settled this ID while awaiting HTTP.
+            if(closed)return;
+            if(terminal.has(id)){missingSince.delete(id);continue;}
+            const record=history[id], outcome=directorHistoryOutcome(record);
+            if(outcome){terminal.set(id,outcome);missingSince.delete(id);notify();continue;}
+            // Allow time for the queue-to-history transition, and require two
+            // successful observations separated by a full polling interval.
+            const now=Date.now();
+            if(!missingSince.has(id)){missingSince.set(id,now);continue;}
+            if(now-missingSince.get(id)<DIRECTOR_JOB_POLL_MS)continue;
+            terminal.set(id,record?"execution_unknown":"execution_removed");
+            missingSince.delete(id);notify();
+        }
+    }
+    function check(){
+        if(closed)return Promise.resolve();
+        if(!inFlight)inFlight=reconcile().catch(error=>{
+            missingSince.clear();
+            if(!closed)console.warn("[OBVPM Director] Job reconciliation failed",error);
+        }).finally(()=>{inFlight=null;});
+        return inFlight;
+    }
+    async function tick(){
+        await check();
+        if(!closed)timer=setTimeout(tick,DIRECTOR_JOB_POLL_MS);
+    }
+    timer=setTimeout(tick,0);
+    return {check,close(){closed=true;clearTimeout(timer);missingSince.clear();}};
+}
+
 async function runTargetedDirector(tx) {
     const {editor}=tx;
     // Capture the real prompt_id at the v1.59.6 API boundary. Do not infer it
@@ -225,12 +311,12 @@ async function runTargetedDirector(tx) {
     const onTerminal=e=>{
         const d=e.detail;
         if (!d?.prompt_id || (promptId && String(d.prompt_id)!==promptId)) return;
-        terminal.set(String(d.prompt_id),e.type);notify();
+        if(!terminal.has(String(d.prompt_id)))terminal.set(String(d.prompt_id),e.type);notify();
     };
     const terminalTypes=["execution_success","execution_error","execution_interrupted"];
     api.addEventListener("executed",onCapture);
     for(const t of terminalTypes) api.addEventListener(t,onTerminal);
-    let timeout;
+    let timeout, monitor;
     const guard=async function(number,data,options) {
         const ids=options?.partialExecutionTargets;
         const target=data?.output?.[String(editor.id)];
@@ -249,14 +335,19 @@ async function runTargetedDirector(tx) {
         try {queued=await app.queuePrompt(0,1,{queueNodeIds:[String(editor.id)]});}
         finally {if(api.queuePrompt===guard)api.queuePrompt=original;}
         if(queued===false || !submitted || !promptId) throw new Error("Director-only queue was not confirmed");
+        monitor=monitorDirectorJobs(new Set([promptId]),terminal,notify);
         const result=await Promise.race([done,new Promise(resolve=>{timeout=setTimeout(()=>resolve("timeout"),30*60*1000);})]);
-        if(result!=="execution_success") throw new Error(`Director job ended: ${result}; no generation queued`);
+        if(result!=="execution_success") {
+            const reason=result==="execution_removed"?"removed from Queue":result==="execution_unknown"?"outcome unknown":result;
+            throw new Error(`Director job ended: ${reason}; no generation queued`);
+        }
         const state=captures.get(promptId);
         if(!state) throw new Error("No fresh Shot Editor capture for this Director job");
         return state;
     } finally {
         if(api.queuePrompt===guard)api.queuePrompt=original;
         clearTimeout(timeout);
+        monitor?.close();
         api.removeEventListener("executed",onCapture);
         for(const t of terminalTypes)api.removeEventListener(t,onTerminal);
     }
@@ -267,28 +358,32 @@ async function queueNativeHunt(tx, expectedPrompt) {
     const nativeLabel=tx.mode==="vanilla"?"H3":"OBVPM Hunt";
     if(typeof original!=="function"||typeof api.addEventListener!=="function") throw new Error("Native submission API unavailable");
     const ids=new Set(), started=new Set(), terminal=new Map(), types=["execution_success","execution_error","execution_interrupted"];
-    let submissionFinished=false, timer, closed=false;
-    const token={}; editor.__directorNativeRun=token;
+    let submissionFinished=false, submissionFailed=false, monitor, closed=false;
+    const token={check:()=>monitor?.check()}; editor.__directorNativeRun=token;
     function cleanup(){
-        if(closed)return;closed=true;clearTimeout(timer);
+        if(closed)return;closed=true;monitor?.close();
         for(const t of types)api.removeEventListener(t,onTerminal);
         api.removeEventListener("execution_start",onStart);
         if(editor.__directorNativeRun===token)delete editor.__directorNativeRun;
     }
     function settle(){
-        if(!submissionFinished||!ids.size||![...ids].every(id=>terminal.has(id)))return;
+        if(closed||!submissionFinished||!ids.size||![...ids].every(id=>terminal.has(id)))return;
         const outcomes=[...ids].map(id=>terminal.get(id));
         cleanup();
-        oneRunStatus(editor,outcomes.every(t=>t==="execution_success")?"Done · Native job(s) completed":"Stopped · Native job failed/interrupted");
+        const result=submissionFailed?"Stopped · Native submission incomplete; inspect results":
+            outcomes.includes("execution_removed")?"Stopped · Native job(s) removed from Queue":
+            outcomes.includes("execution_unknown")?"Stopped · Native job outcome unknown; inspect results":
+            outcomes.every(t=>t==="execution_success")?"Done · Native job(s) completed":"Stopped · Native job failed/interrupted";
+        oneRunStatus(editor,result);
     }
     function onTerminal(e){
         const id=e.detail?.prompt_id;
-        if(id!=null && (!submissionFinished||ids.has(String(id))))terminal.set(String(id),e.type);
+        if(id!=null && (!submissionFinished||ids.has(String(id))) && !terminal.has(String(id)))terminal.set(String(id),e.type);
         settle();
     }
     function onStart(e){
         const id=e.detail?.prompt_id;
-        if(id==null|| (submissionFinished&&!ids.has(String(id))))return;
+        if(closed||id==null||terminal.has(String(id))|| (submissionFinished&&!ids.has(String(id))))return;
         started.add(String(id));
         if(submissionFinished&&ids.has(String(id)))oneRunStatus(editor,"Generating · "+nativeLabel);
     }
@@ -327,14 +422,30 @@ async function queueNativeHunt(tx, expectedPrompt) {
         oneRunStatus(editor,([...ids].some(id=>started.has(id))?"Generating · ":"Queued · ")+nativeLabel);
         // Native events can arrive before queuePrompt returns; settle after
         // collecting all IDs accepted during this native submission.
-        timer=setTimeout(()=>{cleanup();oneRunStatus(editor,"Native status unknown · inspect Queue");},24*60*60*1000);
         settle();
-    }catch(error){cleanup();throw error;}
+        if(!closed)monitor=monitorDirectorJobs(ids,terminal,settle);
+    }catch(error){
+        // A multi-job submission can fail after accepting some prompt IDs.
+        // Continue watching those jobs; do not unlock an active partial hunt.
+        if(ids.size&&!closed){
+            submissionFailed=true;submissionFinished=true;settle();
+            if(!closed&&!monitor)monitor=monitorDirectorJobs(ids,terminal,settle);
+        }else cleanup();
+        throw error;
+    }
     finally{if(api.queuePrompt===guard)api.queuePrompt=original;}
 }
 
 async function runDirectorAndHunt(editor) {
-    if(directorOneRun||editor.__directorQueuePending||editor.__directorNativeRun)return false;
+    if(directorOneRun||editor.__directorQueuePending){
+        oneRunStatus(editor,"Running · DIRECT transaction already active");return false;
+    }
+    if(editor.__directorNativeRun){
+        oneRunStatus(editor,"Generating · Native job(s) still tracked; checking Queue");
+        // An explicit click accelerates reconciliation but never auto-submits
+        // a second job. Once released, the next intentional click can run.
+        void editor.__directorNativeRun.check?.();return false;
+    }
     const graph=app.graph,approve=autoApproveEnabled(editor),originallyFrozen=isFrozen(editor);
     if(originallyFrozen&&!approve){oneRunStatus(editor,"Ready · Frozen · no execution");return true;}
     const recipe=uniqueRecipe(graph),{mode,timeline}=timelineMode(graph);
@@ -505,6 +616,7 @@ function viewSavedGen2Trace(node, key, title, providedContent = null) {
     const copy = document.createElement("button");
     copy.textContent = "Copy";
     const close = document.createElement("button");
+    if(typeof directorUI!=="undefined"){directorUI.styleButton(copy);directorUI.styleButton(close);}
     close.textContent = "Close";
     for (const button of [copy, close]) button.style.cssText = "padding:6px 12px;cursor:pointer;";
     const text = document.createElement("textarea");
@@ -689,11 +801,18 @@ function syncApplyButton(editor) {
     const ready = editor.widgets?.find(x => x.name === "materialized")?.value === true &&
         !!String(editor.widgets?.find(x => x.name === "shot_h3_prompt")?.value ?? "").trim() &&
         (app.graph?._nodes ?? []).some(n => isRecipePromptNode(n) && n.widgets?.some(v => v.name === "prompt_text"));
+    if (editor.__directorApplyDOM && typeof directorUI !== "undefined") {
+        if(editor.__directorApplyDOM.disabled === ready || editor.__directorApplyDOM.__directorReady !== ready) {
+            directorUI.enable(editor.__directorApplyDOM,ready);editor.__directorApplyDOM.__directorReady=ready;
+        }
+        return;
+    }
     if (!w.__directorApplyAppearance) w.__directorApplyAppearance = {draw: w.draw, color: w.options?.color, ready: false};
     const original = w.__directorApplyAppearance;
+    w.disabled=!ready;
     if (original.ready === ready) return;
     original.ready = ready;
-    if (ready) colorButton(w, "#286c43");
+    if (ready) colorButton(w, "#2e7d4f");
     else {
         w.draw = original.draw;
         if (original.color === undefined) delete w.options.color;
@@ -728,6 +847,17 @@ const DIRECTOR_ACTION_TIPS = {
     "View / Copy Director Debug Report": "Inspect or copy saved diagnostics; review private content before sharing."
 };
 
+// Retain the native widgets as the fallback; hide only after the DOM row exists.
+function compactActions(node,name,actions,after=null,right=false) {
+    if (typeof directorUI === "undefined" || typeof node.addDOMWidget !== "function" || typeof document === "undefined") return null;
+    if (widgetOf(node,name)) return widgetOf(node,name);
+    const buttons=actions.map(([native,label,kind,small])=>directorUI.button(label,()=>widgetOf(node,native)?.callback?.(),kind,DIRECTOR_ACTION_TIPS[native],small));
+    const row=directorUI.toolbar(node,name,buttons,{right});
+    if(!row)return null;
+    for(const [native] of actions) hideDirectorWidget(widgetOf(node,native));
+    if(after)putWidgetAfter(node,name,after);
+    return {row,buttons};
+}
 function addActionButton(node, name, callback, color) {
     let w = node.widgets?.find(w => w.name === name);
     if (!w) w = node.addWidget("button", name, null, callback, { serialize: false });
@@ -1282,6 +1412,7 @@ function addCoreReadout(node, name, initial) {
         label.style.cssText="font:12px/15px sans-serif;color:var(--descrip-text,#aaa);padding-left:3px;";
         text.style.cssText="box-sizing:border-box;min-width:0;max-height:36px;line-height:15px;font-size:12px;padding:3px 7px;background:var(--comfy-input-bg,#292929);border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;";
         row.append(label,text);
+        if(typeof directorUI!=="undefined")directorUI.fixedLayout(row);
         const w=node.addDOMWidget(name,"director-core-readout",row,{serialize:false,margin:0,getMinHeight:()=>height,getMaxHeight:()=>height,getHeight:()=>height});
         if (w) {
             w.serialize=false; w.__directorReadout={text,value:undefined};
@@ -1618,12 +1749,22 @@ function syncDirectorCore() {
                 },{...(seed.options||{}),serialize:false,step:1,precision:0});
             }
             controls.freeze=host.addWidget("toggle","materialized",!!widgetOf(snapshot,"materialized")?.value,v=>{
-                if (!snapshot) return; setMaterialized(snapshot,!!v);
+                // Resolve the CURRENT graph on click; never capture a stale snapshot.
+                const current=coreDiagnostics(host);
+                if (!current.snapshot) return;
+                const wasFrozen=isFrozen(current.snapshot);
+                setMaterialized(current.snapshot,!!v);
+                if (wasFrozen && v===false) {
+                    for(const e of current.editors) {
+                        setMaterialized(e,false);e.__directorValidationFresh=false;
+                        syncExecutionPlan(e,true);
+                    }
+                }
                 app.graph?.change?.();
             },{serialize:false});
             directorWidgetTip(controls.analysis_seed, "Seed for Generate #1. For Ollama Options, enable use_seed. Open both gates to run fresh analysis.");
             directorWidgetTip(controls.editor_seed, "Seed for Generate #2. For Ollama Options, enable use_seed. Open the Shot gate to recompose; the Core gate may remain ON.");
-            directorWidgetTip(controls.freeze, "ON: reuse captured Pass #1 analysis and context. OFF: fresh analysis on DIRECT when Shot Editor is also OFF.");
+            directorWidgetTip(controls.freeze, "ON: reuse captured Pass #1 analysis and context. OFF: also opens connected Shot Editor gates for fresh analysis and composition.");
             controls.status=addCoreReadout(host,"Director Status","IDLE");
             controls.passOne=addCoreReadout(host,"Pass #1 Direction","No analysis captured · run DIRECT");
             addActionButton(host,"View Pass #1 Direction",()=>{const src=corePassOneSources(host);viewPassOneDirection(src.snapshot,src.editor);});
@@ -1631,7 +1772,9 @@ function syncDirectorCore() {
                 syncDirectorCore();
                 viewSavedGen2Trace(host,null,"Director Status",buildCoreStatusReport(host));
             });
-            addActionButton(host,"Reset Director Context",requestDirectorContextReset,"#873636");
+            addActionButton(host,"Reset Director Context",requestDirectorContextReset,"#602928");
+            compactActions(host,"director_core_actions",[["View Pass #1 Direction","direction","neutral"],["View Status","status","neutral"]]);
+            compactActions(host,"director_core_reset",[["Reset Director Context","reset director context","danger",true]],null,true);
             host.setDirtyCanvas?.(true,true);
         }
         const c=host.__directorCoreControls;
@@ -1665,25 +1808,34 @@ function syncDirectorCore() {
     }
 }
 
+function attachSavedShotSources(node) {
+    if(!node.__directorSavedShotSources && [node.comfyClass,node.type].some(t=>["H3DirectorContextPrepare","H3DirectorContextPrepareBundle"].includes(t)))
+        node.__directorSavedShotSources=()=>directorReachable(node,false).filter(isShotStateNode);
+}
 app.registerExtension({
     name: "obvpm-director.shot-state",
     nodeCreated(node) {
+        attachSavedShotSources(node);
         labelDirectorTimelineSocket(node);
         if ((((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle") || ((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle")) && node.addWidget && node.widgets?.some(w=>w.name === "direction")) attachReferenceStatus(node);
     },
     loadedGraphNode(node) {
+        attachSavedShotSources(node);
         labelDirectorTimelineSocket(node);
         if ((((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle") || ((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle")) && node.addWidget && node.widgets?.some(w=>w.name === "direction")) attachReferenceStatus(node);
     },
 
     setup() {
-        // Frontend-only observer; no polling of the server and no dependency on
-        // private OBVPM implementation details.
+        // Frontend-only UI observer. Job reconciliation polls separately,
+        // only while Director-owned prompt IDs remain unresolved.
         setInterval(() => {
             watchTimelineNext();
             watchRecipeReservations();
             watchRootAdvancement();
             for (const {node} of allDirectorGraphNodes()) if (isShotStateNode(node)) {syncApplyButton(node);syncExecutionPlan(node);}
+            for (const {node} of allDirectorGraphNodes()) {
+                attachSavedShotSources(node);
+            }
             try { syncDirectorCore(); } catch (error) { console.warn("[OBVPM Director] Core UI update failed",error); }
         }, 250);
     },
@@ -1804,11 +1956,9 @@ app.registerExtension({
             nodeType.prototype.onNodeCreated = function() {
                 const result = originalCreated?.apply(this, arguments);
                 applyShotStateWidgetLayout(this);
-                addActionButton(this, "▶ DIRECT", () => executeDirectorOnly(this), "#286c43");
+                addActionButton(this, "▶ DIRECT", () => executeDirectorOnly(this), "#21593a");
                 putWidgetAfter(this, "▶ DIRECT", "materialized");
                 attachAutoApprove(this);
-                addActionButton(this, "Reset Director Context (clear saved state)",
-                    requestDirectorContextReset);
                 addActionButton(this, "Apply approved prompt to Recipe", () => {
                     applyApprovedPrompt(this);
                 });
@@ -1820,6 +1970,8 @@ app.registerExtension({
                     viewSavedGen2Trace(this, null, "Director Debug Report",
                         buildDirectorDebugReport(this)));
                 applyShotStateWidgetLayout(this);
+                const actions=compactActions(this,"director_shot_actions",[["▶ DIRECT","DIRECT","primary"],["Apply approved prompt to Recipe","APPLY","accept"]],"auto_approve");
+                if(actions?.buttons)this.__directorApplyDOM=actions.buttons[1];
                 syncApplyButton(this);
                 return result;
             };

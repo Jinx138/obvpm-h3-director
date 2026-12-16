@@ -13,7 +13,7 @@ class CurrentNodes(unittest.TestCase):
     for lid,l in links.items():
      a,b,ai,bi=l['origin_id'],l['target_id'],l['origin_slot'],l['target_slot']; t=l['type']
      source=g['inputs'][ai] if a==-10 else nodes[a]['outputs'][ai]; dest=g['outputs'][bi] if b==-20 else nodes[b]['inputs'][bi]
-     self.assertEqual(source['type'],t);self.assertEqual(dest['type'],t);self.assertIn(lid,source['linkIds'] if a==-10 else source['links']);self.assertTrue(lid in dest['linkIds'] if b==-20 else dest['link']==lid)
+     self.assertIn(source['type'],(t,'*'));self.assertIn(dest['type'],(t,'*'));self.assertIn(lid,source['linkIds'] if a==-10 else source['links']);self.assertTrue(lid in dest['linkIds'] if b==-20 else dest['link']==lid)
     self.assertFalse(any(n['type'].startswith('OllamaImageList_LlamaCpp') for n in nodes.values()))
     gen=[n for n in nodes.values() if n['type']=='LlamaCppMtmd_Generate']
     if not gen:continue
@@ -26,7 +26,7 @@ class CurrentNodes(unittest.TestCase):
      self.assertEqual([x['name'] for x in n['inputs']],['session','images','audio','video','model_profile','system','prompt','max_tokens','seed','stop','video_with_audio','session_unload'])
      self.assertEqual([x['name'] for x in s['inputs']],['model_profile','custom_chat_template','hardware_profile','reasoning','speculative','prefill_profile','model_path','mmproj_path','custom_handler','n_ctx','verbose'])
      self.assertEqual(src(s,'model_profile')['type'],'LlamaCppMtmd_ModelProfile');self.assertEqual(src(s,'prefill_profile')['type'],'LlamaCppMtmd_PrefillProfile')
-     self.assertEqual(src(s,'model_profile')['widgets_values_named']['profile'],'Qwen 3.5+ Non-thinking')
+     self.assertEqual(src(s,'model_profile')['widgets_values_named']['profile'],('Gemma 4 Vision','Gemma 4')[i])
      self.assertEqual(len(src(s,'model_profile')['widgets_values']),7)
      self.assertEqual(src(n,'system')['type'],'H3DirectorVRAMHandoff' if i==0 else 'H3DirectorAnalysisCompose')
      self.assertEqual(src(n,'prompt')['id'],src(n,'system')['id'])

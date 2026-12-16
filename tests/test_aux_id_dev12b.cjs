@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 let ext;
 const env={app:{registerExtension(e){ext=e;}},console};vm.createContext(env);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/context_prepare.js'),'utf8').replace(/^import .*?;\n/,''),env);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/context_prepare.js'),'utf8').replace(/^import .*?;\n/gm,''),env);
 for(const type of ['H3DirectorContextPrepare','H3DirectorContextPrepareBundle']){
  let calls=0;
  const n={type,properties:{aux_id:null,other:'keep',nested:{aux_id:null}},inputs:[],onSerialize(data){calls++;data.properties.aux_id=null;data.properties.fromPriorHook=true;},onConfigure(info){this.properties={...info.properties};}};
