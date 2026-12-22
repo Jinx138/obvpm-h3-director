@@ -15,3 +15,6 @@ NODE_DISPLAY_NAME_MAPPINGS.update(H3DirectorCharacterContext='H3 Director Charac
 from .vision_budget import H3DirectorVisionBudget
 NODE_CLASS_MAPPINGS["H3DirectorVisionBudget"] = H3DirectorVisionBudget
 NODE_DISPLAY_NAME_MAPPINGS["H3DirectorVisionBudget"] = "H3 Director Vision Budget"
+
+from .project_history import register_routes as _register_project_history_routes
+_register_project_history_routes()

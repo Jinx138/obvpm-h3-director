@@ -151,12 +151,44 @@ function setupPrepare(node){
     }
     hideEditorState();
     let payload=null,dirty=true,previewPanel=null,previewWidget=null;
+    const bundle=[node.type,node.comfyClass].includes(BUNDLE_PREPARE);
+    let invalidated=false, observedState=String(state.value??''), observedSources=null;
     const openEditors=new Set();
     function refreshEditors(){for(const e of [...openEditors]){if(!e.panel.isConnected){openEditors.delete(e);continue;}e.refresh();}}
     const status=node.addWidget('text','Context Status','IDLE · Execute node',null,{serialize:false,readOnly:true});if(status){status.disabled=true;status.tooltip='Last executed reference context; execute Prepare again after edits or source changes.';status.options={...(status.options||{}),tooltip:status.tooltip};}
     const mark=()=>{dirty=true;if(status)status.value='EDITED · Execute node to refresh';renderPreviews();node.graph?.change?.();app.graph?.setDirtyCanvas?.(true,true);};
     const read=()=>{try{const x=JSON.parse(state.value||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}};
-    const write=(s,semantic=true)=>{state.value=JSON.stringify(s);state.callback?.(state.value);if(semantic)mark();else{renderPreviews();node.graph?.change?.();app.graph?.setDirtyCanvas?.(true,true);}};
+    function sourceSignature(){return bundle?node.__directorReferenceInputSignature?.()??null:null;}
+    function rememberInputs(){observedState=String(state.value??'');observedSources=sourceSignature();}
+    const pendingText='References changed · Execute Prepare to refresh (no LLM required).';
+    function invalidateReferences(){
+        if(!payload)return;
+        payload=null;dirty=true;invalidated=true;
+        if(status)status.value='STALE · Execute Prepare';
+        renderPreviews();refreshEditors();app.graph?.setDirtyCanvas?.(true,true);
+    }
+    function checkExternal(){
+        if(!bundle)return;
+        const nextState=String(state.value??''),nextSources=sourceSignature();
+        const changed=nextState!==observedState||(observedSources!==null&&nextSources!==null&&nextSources!==observedSources);
+        observedState=nextState;observedSources=nextSources;
+        if(changed)invalidateReferences();
+        // A native restore may also write a historical readout. It is not a
+        // current execution result while the reference payload is invalid.
+        if(invalidated&&status&&status.value!=='STALE · Execute Prepare'){
+            status.value='STALE · Execute Prepare';node.setDirtyCanvas?.(true,true);
+        }
+    }
+    if(bundle){
+        node.__directorCheckReferenceInputs=checkExternal;
+        const original=state.callback;
+        state.callback=function(){const r=original?.apply(this,arguments);checkExternal();return r;};
+    }
+    const write=(s,semantic=true)=>{
+        checkExternal();if(bundle&&invalidated)return;
+        state.value=JSON.stringify(s);observedState=String(state.value??'');state.callback?.(state.value);
+        if(semantic)mark();else{renderPreviews();node.graph?.change?.();app.graph?.setDirtyCanvas?.(true,true);}
+    };
     // A disabled RefMod is diagnostic information, not an effective reference.
     // Also suppress the previous ON capture immediately when the user turns OFF;
     // its native Picture labels remain visible, explicitly marked as stale.
@@ -203,7 +235,7 @@ function setupPrepare(node){
         previewPanel.replaceChildren();
         const view=effectiveView(), refs=view.references||[], rows=view.reference_map||[];
         const tiles=referenceTiles(rows,refs), groups=referenceGroups(tiles);
-        previewPanel.append(make('div',!payload?'References · Execute node':`${payload.reference_source||'References'} · ${dirty?'STALE / re-execute':'Last executed'} · ${referenceCounts(refs.filter(r=>!r.picture_only).length,rows.length)||'No references'}`,{fontSize:'11px',color:dirty?'#e4c18c':'var(--input-text,#ddd)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}));
+        previewPanel.append(make('div',!payload?(invalidated?'References changed · Execute Prepare':'References · Execute node'):`${payload.reference_source||'References'} · ${dirty?'STALE / re-execute':'Last executed'} · ${referenceCounts(refs.filter(r=>!r.picture_only).length,rows.length)||'No references'}`,{fontSize:'11px',color:dirty?'#e4c18c':'var(--input-text,#ddd)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}));
         if(tiles.length){const grid=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'4px'});for(const [key,items] of groups)grid.append(entityButton(key,items,view.characters||[],openEntity));previewPanel.append(grid);}
         else if(payload)previewPanel.append(make('div','No references',{fontSize:'11px',opacity:'.8'}));
         const h=26+Math.ceil(groups.length/2)*112;previewPanel.dataset.h=String(h);
@@ -216,6 +248,7 @@ function setupPrepare(node){
     }
     function editTile(t){openEntity(entityKey(t),null,t);}
     function openEntity(key,existingPanel=null,selected=null){
+        checkExternal();
         const panel=existingPanel||modal('Director · Edit Entity');
         const entry={panel,refresh:()=>{openEditors.delete(entry);const active=referenceTiles(effectiveView().reference_map||[],effectiveView().references||[]);const moved=selected&&active.find(t=>t.kind===selected.kind&&t.key===selected.key);openEntity(moved?entityKey(moved):key,panel,moved||selected);}};
         for(const e of [...openEditors])if(!e.panel.isConnected||e.panel===panel)openEditors.delete(e);
@@ -223,7 +256,7 @@ function setupPrepare(node){
         if(existingPanel)while(panel.children.length>1)panel.lastElementChild.remove();
         const tiles=referenceTiles(effectiveView().reference_map||[],effectiveView().references||[]);
         const groups=referenceGroups(tiles), group=groups.find(([k])=>k===key);
-        if(!group){panel.append(make('p','This entity is no longer active. Its saved reference assignments are retained.'));return;}
+        if(!group){panel.append(make('p',invalidated?pendingText:'This entity is no longer active. Its saved reference assignments are retained.'));return;}
         const items=group[1];
         panel.append(make('strong',entityTitle(items,effectiveView().characters||[])),make('p',dirty?'Showing last executed entity membership. Execute node to update assignments.':'Select a reference to edit within this entity.'));
         const grid=make('div',undefined,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'4px'});
@@ -240,14 +273,15 @@ function setupPrepare(node){
     }
     // Wiring changes invalidate the last executed mapping. Upstream image changes
     // cannot always be seen locally; the modal always identifies its execution state.
-    const changed=node.onConnectionsChange;node.onConnectionsChange=function(){const r=changed?.apply(this,arguments);mark();return r;};
+    const changed=node.onConnectionsChange;node.onConnectionsChange=function(){const r=changed?.apply(this,arguments);if(bundle&&payload){rememberInputs();invalidateReferences();}else mark();return r;};
     const toggle=node.widgets?.find(w=>w.name==='use_refmods');if(toggle){const old=toggle.callback;toggle.callback=function(){const r=old?.apply(this,arguments);mark();refreshEditors();return r;};}
     function openRefMods(selectedReference,existingPanel=null,entity=null){
+        checkExternal();
         const panel=existingPanel||modal('Director · Edit RefMods');
         if(existingPanel&&!entity)while(panel.children.length>1)panel.lastElementChild.remove();
         let currentReference=selectedReference;
         if(!entity){const entry={panel,refresh:()=>{openEditors.delete(entry);openRefMods(currentReference,panel);}};for(const e of openEditors)if(!e.panel.isConnected)openEditors.delete(e);openEditors.add(entry);}
-        if(!payload){panel.append(make('p','Connect references and Execute node first. No LLM is required.'));return;}
+        if(!payload){panel.append(make('p',invalidated?pendingText:'Connect references and Execute node first. No LLM is required.'));return;}
         panel.append(make('p','RefMods and Pictures use the same Character targets. Assign each visual RefMod independently.')); 
         if(payload.audio_warning)panel.append(make('div',payload.audio_warning,{color:'#ffd28d',whiteSpace:'pre-wrap'}));
         const refs=effectiveView().references||[];
@@ -273,10 +307,11 @@ function setupPrepare(node){
         panel.append(make('p','Changes are saved in the node. Execute node to refresh context.'));
     }
     function openPictures(selectedSlot,existingPanel=null,entity=null){
+        checkExternal();
         const panel=existingPanel||modal('Director · Edit Picture References');
         if(existingPanel&&!entity)while(panel.children.length>1)panel.lastElementChild.remove();
         if(!entity){const entry={panel,refresh:()=>{openEditors.delete(entry);openPictures(selectedSlot,panel);}};for(const e of openEditors)if(!e.panel.isConnected)openEditors.delete(e);openEditors.add(entry);}
-        if(!payload){panel.append(make('p','Connect references and Execute node first. No LLM is required.'));return;}
+        if(!payload){panel.append(make('p',invalidated?pendingText:'Connect references and Execute node first. No LLM is required.'));return;}
         const allRows=effectiveView().reference_map||[];
         const rows=entity?allRows.filter(r=>entityKey({kind:'I',key:r.reference_key,slot:r.input_slot,group:r.character_slot?'C'+r.character_slot:r.target||'auto'})===entity):allRows;
         if(read()._picture_schema!==2){panel.append(make('p','Legacy assignments have not been migrated yet. Execute node again before editing Pictures.'));return;}
@@ -347,8 +382,9 @@ function setupPrepare(node){
         button(node,'Edit RefMods',()=>openRefMods(),'Execute Prepare first; edit RefMod casting and descriptions.');
     }
     function currentMap(existingPanel=null){
+        checkExternal();
         const view=effectiveView();
-        const detail=(!payload?'Not executed yet.':dirty?'STALE — execute node to refresh. Last executed Pictures shown.':'Last executed Context Prepare — re-execute after upstream changes.')+(payload?.status?'\n'+payload.status:'');
+        const detail=(!payload?(invalidated?pendingText:'Not executed yet.'):dirty?'STALE — execute node to refresh. Last executed Pictures shown.':'Last executed Context Prepare — re-execute after upstream changes.')+(payload?.status?'\n'+payload.status:'');
         const panel=viewMap(view.reference_map,'Director · Current Reference Map',detail,view.characters||[],[],view.references||[],editTile,existingPanel);
         const entry={panel,refresh:()=>{openEditors.delete(entry);currentMap(panel);}};
         for(const e of [...openEditors])if(!e.panel.isConnected||e.panel===panel)openEditors.delete(e);
@@ -375,8 +411,8 @@ function setupPrepare(node){
     }
     // Size only after all buttons exist; configure may restore an oversized size.
     renderPreviews();
-    const configured=node.onConfigure;node.onConfigure=function(){const r=configured?.apply(this,arguments);hideEditorState();fitPreviewHeight();return r;};
-    const executed=node.onExecuted;node.onExecuted=function(message){executed?.apply(this,arguments);let raw=message?.context_prepare_ui;if(Array.isArray(raw))raw=raw[0];if(!raw)return;try{payload=typeof raw==='string'?JSON.parse(raw):raw;
+    const configured=node.onConfigure;node.onConfigure=function(){const r=configured?.apply(this,arguments);hideEditorState();if(bundle){rememberInputs();invalidateReferences();}fitPreviewHeight();return r;};
+    const executed=node.onExecuted;node.onExecuted=function(message){executed?.apply(this,arguments);let raw=message?.context_prepare_ui;if(Array.isArray(raw))raw=raw[0];if(!raw)return;try{payload=typeof raw==='string'?JSON.parse(raw):raw;invalidated=false;rememberInputs();
         if(payload.migrated_items&&payload.migration_source!=null&&String(state.value||'{}')===String(payload.migration_source||'{}')){
             const migrated=read();migrated._picture_schema=2;migrated._picture_items=payload.migrated_items;if(migrated._picture_options)migrated._legacy_picture_options=migrated._picture_options;delete migrated._picture_options;write(migrated,false);
         }

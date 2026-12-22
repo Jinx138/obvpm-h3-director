@@ -1,3 +1,26 @@
+# Verification — v0.7.3 (2026-12-22)
+
+## Provenance and release scope
+
+- Starting point: published `h3-obvpm-director-v0.7.2.zip`, SHA256 `9dead0e95299942034bdce44e52ee4b6f0d3ac692c947447112b853407685a6d`. GitHub main was checked at `161d3343fa92c500124a40666d9d174a81d6c302` during preparation.
+- Reconstructed dev1 through dev13 in order from the original guarded development installers. The final dev13 `--check` verified its 12 patch files and 46 baseline guards. Captured hashes of all 82 active runtime Python, JavaScript and skill files; these are unchanged during release consolidation. The internal prompt-policy identifier and interchange schema versions are retained intentionally; manifest hashes identify the exact skills.
+- The maintainer reported successful local testing of dev12 and subsequently dev13, including a deliberately swapped dialogue speaker that was correctly rejected. This is maintainer acceptance of the runtime, not independent certification of every example or backend.
+- Release-only changes: package version 0.7.3, the four portable example versions and notes, `Director Engine [restore]` in the three OBVPM examples, public documentation and release test metadata. No runtime edits after dev13. No native Timeline code, private workflows, development backups, project data, or model weights are packaged.
+
+## Automated checks performed on the consolidated source
+
+- **365 Python tests: 364 passed, one skipped, zero failures/errors** — `python tests/run_release_rc1.py`. The added workspace test checks group membership and absence of saved project/approval/snapshot data. The historical skip in the reference authority suite remains unchanged. Includes the dev13 dialogue segmentation and speaker-alias tests (including negative cases), project history persistence, identity and queued-project tests, existing continuity/vision/audio/RefMod tests and the four public workspace contracts.
+- **14 current frontend scripts passed** — `node tests/run_release_v073.cjs`. This includes the existing 12 current suites and the two dev13 targeted project-history and manual-approval suites. Nine ES-module syntax checks passed. The history suite exercises navigation, save/delete, isolation, late results/reads, revision conflicts, legacy archive and import; the approval suite exercises explicit Apply, cancellation, retained FAIL, edited prompt and restored proof.
+- **Chromium layout regression passed** — `python tests/test_director_fixed_grid_dev2b.py`. Old toolbar 115 px, fixed toolbar 26 px at both heights, prompt area gains 360 px, Core rows 42/26/26 px, narrow history toolbar wraps to 52 px; unmount/remount and scope checks passed.
+- **Four public workspaces**: root and nested bidirectional links, node registration, semantic versions, empty saved state and credentials, unconfigured model paths/IDs, open materialization gates and Auto-Approve OFF. Compared to the v0.7.2 examples: only Director version metadata, Markdown instructions, and the intended outer restore group names change. Recipe remains alone in its restore group. No internal restore group is introduced.
+- The current frontend runner retains the same nine historical VM-harness exclusions documented below for v0.7.2; those scripts are not represented as passed. Earlier dev10–dev12 development-only harnesses were not part of the retained public regression runner and were not rerun here. The runtime changes from those patches were reconstructed and hash-checked, and the maintainer tested them in the live workflow.
+
+## Boundaries of verification
+
+No live ComfyUI inference, GPU rendering, native project restore, or external LLM API call was performed in the packaging container. Browser integration and actual sidecar persistence were exercised by the maintainer during development, not independently re-tested on every backend after packaging. The official OpenAI API remains untested. The separate OBVPM partial-execution hotfix may still be necessary on affected versions; native Timeline and audio engines are unchanged. Prompt validation is not a guarantee of generated video or audio quality.
+
+---
+
 # Verification — v0.7.2 release candidate (2026-12-15)
 
 ## Source and scope

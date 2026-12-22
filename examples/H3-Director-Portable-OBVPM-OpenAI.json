@@ -23,10 +23,10 @@
       "title": "H3 Director · Quick Start",
       "properties": {},
       "widgets_values": [
-        "# H3 Director\n### QUICK START · OBVPM BUNDLE / OPENAI-COMPATIBLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both OpenAI-compatible Generate nodes. See the Quick setup note inside Core and [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md). An empty model ID reports Model not configured. This experimental backend sends prompts and vision references to your configured server; default localhost, no key. The maintainer has not tested the official OpenAI API.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh the previews and **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "# H3 Director\n### QUICK START · OBVPM BUNDLE / OPENAI-COMPATIBLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep **Director Inputs**, **Director Engine** and **Director Prompt** tagged `[restore]`; keep **Recipe Prompt** alone in its group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both OpenAI-compatible Generate nodes. See the Quick setup note inside Core and [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md). An empty model ID reports Model not configured. This experimental backend sends prompts and vision references to your configured server; default localhost, no key. The maintainer has not tested the official OpenAI API.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh the previews and **reference map**. The **saved shot map** is historical. After a reference change, execute Prepare to refresh the current map. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. Direction History follows the active OBVPM project. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls. Manual approval preserves the validation report.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from the restored shot snapshot, when available. Older shots may need fresh analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       ],
       "widgets_values_named": {
-        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE / OPENAI-COMPATIBLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep the `[restore]` group suffixes intact; keep **Recipe Prompt** alone in its own group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both OpenAI-compatible Generate nodes. See the Quick setup note inside Core and [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md). An empty model ID reports Model not configured. This experimental backend sends prompts and vision references to your configured server; default localhost, no key. The maintainer has not tested the official OpenAI API.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh the previews and **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "text": "# H3 Director\n### QUICK START · OBVPM BUNDLE / OPENAI-COMPATIBLE\n\n---\n\n#### 00 — Integrate the workspace\nCopy this workspace into your existing OBVPM workflow. Keep **Director Inputs**, **Director Engine** and **Director Prompt** tagged `[restore]`; keep **Recipe Prompt** alone in its group.\n\n- **Get_h3_timeline_outputs:** select the existing `h3_timeline_outputs` constant.\n- **Get_h3_ref_images:** select the existing `h3_ref_images` constant.\n- **RefMods (optional):** move the supplied `Set_mods` template next to your final RefMod Picker and branch its `mods` output to the SetNode. Keep the native H3 connection intact. Select `mods` in `Get_mods`. If a matching SetNode already exists, reuse it and remove the duplicate template.\n\nWithout RefMods, disconnect/remove `Get_mods`, remove the unused SetNode template and turn off `use_refmods`. Connect **Recipe Prompt** to your native H3 prompt input.\n\nOpen **H3 Director Core** and configure both OpenAI-compatible Generate nodes. See the Quick setup note inside Core and [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md). An empty model ID reports Model not configured. This experimental backend sends prompts and vision references to your configured server; default localhost, no key. The maintainer has not tested the official OpenAI API.\n\n#### 01 — Prepare your references\nUse the same Pictures and visual RefMods as native H3. Use **Execute Node** on Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh the previews and **reference map**. The **saved shot map** is historical. After a reference change, execute Prepare to refresh the current map. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Shot duration and continuity come from the timeline. Direction History follows the active OBVPM project. For existing audio, say e.g. “dance to the supplied music” or “use the supplied music as a cinematic soundtrack”. The Director receives relevant audio context from the timeline, not the sound itself. Direct `audio_in` / `video_in` are reserved for future analysis.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls. Manual approval preserves the validation report.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from the restored shot snapshot, when available. Older shots may need fresh analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Continuity & audio\nExtend, Prepend and Bridge use available visual boundary frames when the Analyst runs. Timeline audio metadata helps ground the prompt; no beat detection, transcription or acoustic analysis is performed.\n\n### Troubleshooting\n**Execute Node triggers a timeline run, or DIRECT reports a queue-guard error?** Affected OBVPM Timeline versions may require the separate [Partial Execution Hotfix](https://github.com/Jinx138/obvpm-h3-director/tree/main/hotfixes). Use only until the upstream fix is available; follow the preflight and restart instructions.\n\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       },
       "color": "#283944",
       "bgcolor": "#19282f"
@@ -104,7 +104,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -315,7 +315,7 @@
         }
       ],
       "properties": {
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorContextPrepareBundle",
         "cnr_id": "h3-obvpm-director"
       },
@@ -443,7 +443,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
       },
       "widgets_values": [
@@ -741,7 +741,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -815,7 +815,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -947,7 +947,7 @@
     },
     {
       "id": 56,
-      "title": "Director Engine",
+      "title": "Director Engine [restore]",
       "bounding": [
         -74.87828015062905,
         7163.49287036256,
@@ -1236,7 +1236,7 @@
             "title": "[OpenAI-compatible] Generate #1 · Vision",
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorOpenAIGenerate"
             },
             "widgets_values": [
@@ -1343,7 +1343,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1492,7 +1492,7 @@
             "title": "[OpenAI-compatible] Generate #2 · Composition",
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorOpenAIGenerate"
             },
             "widgets_values": [
@@ -1606,7 +1606,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1680,7 +1680,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -1724,7 +1724,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [
@@ -1757,10 +1757,10 @@
             "title": "OpenAI-compatible · Quick setup",
             "properties": {},
             "widgets_values": [
-              "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.2 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.3 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             ],
             "widgets_values_named": {
-              "text": "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.2 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "text": "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.3 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             },
             "color": "#283944",
             "bgcolor": "#19282f"

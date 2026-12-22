@@ -1,3 +1,38 @@
+# H3 OBVPM Director v0.7.3 — Timeline-Aware Director
+
+This update is about directing nonlinearly: return to an earlier scene, switch tracks or projects, and continue working with the right shot context rather than the last edited shot. It also improves performance direction and dialogue validation without taking creative control away from the user.
+
+## Timeline-aware directing
+
+- **Shot-scoped analysis:** the Director Core now exposes its materialized Pass 1 snapshot and associated Director Context through native OBVPM Restore. Clip and project changes no longer need to carry over an unrelated raw analysis. Recompose reuses a matching snapshot; older clips without one can show their saved Composer-normalized analysis and require a fresh analysis to rebuild the raw snapshot.
+- **Project-scoped Direction History:** Previous, Next, Save, Delete and explicit import/export remain available. With a native project open, the Bundle Request Builder stores its history in `.obvpm-director-history.json` in that project's output folder. Late execution results are attributed to the submitted project, and conflicting edits are guarded by revisions. Vanilla and project-less workflows retain workflow-local history.
+- **Restore-safe navigation:** externally restored Directions become the current draft. Browsing history and returning to the draft no longer depend on a cursor left behind by a different clip.
+- **Fresh reference maps:** when the upstream reference sources change, Context Prepare invalidates the previous execution payload. Stale thumbnails and editing controls no longer masquerade as the active cast; execute Prepare to refresh the current map. The Saved Shot Map remains historical. Clip selection does not automatically queue a new analysis.
+
+## Performance and dialogue
+
+- More actor-specific initiative, responses and timing in Pass 1; improved preservation of individual performances in Pass 2. General Flavour skills use more neutral pacing language, and supplied audio cues influence performance where motivated by the intended action. Deliberate musical timing and choreography remain available. Model preferences can still affect the generated prompt and video.
+- Dialogue Authority recognizes supported staging prefixes and unambiguous short-name aliases for cast identities. A single authoritative quotation may be distributed across successive dialogue tags for the same speaker. Exact wording, repetitions, order, speaker attribution and valid H3 dialogue syntax remain protected. Separate user quotations are not silently merged.
+- **MANUAL APPLIED:** a consciously applied, materialized shot can be distinguished from an unaccepted saved FAIL. The original validation report remains available. Manual approval is tied to the saved shot and prompt state; it is not inferred retroactively from older materialized shots. Auto-Approve still requires a fresh PASS or WARNING.
+
+## Updating
+
+Back up existing workflows and stop ComfyUI before replacing the Director. Keep only one installation. Restart and hard-refresh your browser. The four portable examples remain available (Vanilla, OBVPM llama.cpp, native Ollama and experimental OpenAI-compatible); their graph wiring and model defaults are unchanged.
+
+For an existing OBVPM workflow, keep the outer **Director Core and Shot Editor** together in `Director Engine [restore]`, retain `Director Inputs [restore]`, and keep Recipe Prompt alone in `Director Prompt [restore]`. Enable native Sync Settings when restoring clips. No `[restore]` group inside the Core is needed. The supplied OBVPM workspaces already use this layout. No changes to native OBVPM source files are required by the Director update.
+
+Legacy workflow-local histories are not automatically assigned to a project. Back up the old workflow JSON; use Import History to deliberately import a history export or saved workflow into the desired project, bearing in mind that old histories may mix several projects. New project histories are stored alongside the native project metadata; include the hidden history file in project backups.
+
+## Verification
+
+The maintainer has accepted dev13 after extended local use, including a deliberate wrong-speaker test that correctly failed validation. The consolidated package retains the exact accepted runtime and skill files, with updated public workspace metadata and documentation. The full automated run passed 364 of 365 Python tests (one historical skip), 14 current frontend suites, nine JS syntax checks and the Chromium layout regression. See `TEST_REPORT.md` for scope and limitations. Fresh import and inference on every backend have not been independently certified; official OpenAI API inference remains untested.
+
+## License and credits
+
+GPL-3.0-only, with the original MIT notice retained in `LICENSES/MIT.txt`. Thank you to Chanon for OBVPM, and to lludlow for the OpenAI-compatible contribution. See `NOTICE.md`.
+
+---
+
 # H3 OBVPM Director v0.7.2 — UI & Reliability Update
 
 This update brings the Director closer to the native OBVPM visual language and improves reliability during longer editing sessions, especially when working with references, repeated DIRECT runs and native Seed Hunts.

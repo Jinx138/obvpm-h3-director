@@ -1,0 +1,20 @@
+/* Actual manual apply and Core status functions; no Comfy or LLM execution. */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(__dirname+'/../web/director_state.js','utf8');
+let project='A',allow=true;
+const widgets=values=>Object.entries(values).map(([name,value])=>({name,value}));
+const editor={id:1,widgets:widgets({materialized:true,shot_direction:'d',shot_analysis:'a',shot_h3_prompt:'p',shot_validation:'EXTEND CONTINUITY MODE\nFAIL\n- original finding'})};
+const recipe={id:2,widgets:widgets({prompt_text:'old'})};
+const snapshot={widgets:widgets({materialized:true})};
+const app={graph:{_nodes:[editor,recipe],change(){},setDirtyCanvas(){}}};
+const w=(n,k)=>n?.widgets?.find(w=>w.name===k);
+const ctx=vm.createContext({app,console:{log(){}},window:{confirm:()=>allow},widgetOf:w,coreSnapshotProject:()=>project,isRecipePromptNode:n=>n===recipe,recipeNotice(){},timelineReservationState:()=>null,snapshotComplete:()=>true});
+vm.runInContext(src.slice(src.indexOf('const MANUAL_APPROVAL_RE'),src.indexOf('\n}',src.indexOf('function applyApprovedPrompt'))+2)+'\n'+src.slice(src.indexOf('function validationOutcome'),src.indexOf('// Native Ollama ImageList'))+'\nglobalThis.t={applyApprovedPrompt,manualApprovalMatches,coreStatus,originalValidation,validationOutcome};',ctx);
+const t=ctx.t,report=w(editor,'shot_validation').value,status=()=>t.coreStatus({},snapshot,editor,true);
+assert.match(status(),/SAVED FAIL/);allow=false;assert.equal(t.applyApprovedPrompt(editor),false);assert.equal(w(editor,'shot_validation').value,report);
+allow=true;assert.equal(t.applyApprovedPrompt(editor),true);assert.equal(w(recipe,'prompt_text').value,'p');assert.match(status(),/MANUAL APPLIED/);assert.equal(t.originalValidation(w(editor,'shot_validation').value),report);assert.equal(t.validationOutcome(w(editor,'shot_validation').value).state,'FAIL');
+const saved=w(editor,'shot_validation').value;
+w(editor,'shot_h3_prompt').value='edited';assert.equal(t.manualApprovalMatches(editor),false);assert.doesNotMatch(status(),/MANUAL APPLIED/);w(editor,'shot_h3_prompt').value='p';assert.equal(t.manualApprovalMatches(editor),true);
+project='B';assert.equal(t.manualApprovalMatches(editor),false);project='A';w(editor,'shot_validation').value='FAIL';assert.equal(t.manualApprovalMatches(editor),false);w(editor,'shot_validation').value=saved;assert.equal(t.manualApprovalMatches(editor),true);
+w(editor,'shot_analysis').value='other';assert.equal(t.manualApprovalMatches(editor),false);w(editor,'shot_analysis').value='a';w(editor,'materialized').value=false;assert.doesNotMatch(status(),/MANUAL APPLIED/);
+console.log('PASS v0.7.3 manual approval: explicit Apply, cancel, original FAIL, edited prompt, project/shot isolation, restored proof');

@@ -113,12 +113,16 @@ def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
     first_seen_ids = []
     previous_end = 0
     event_subjects = []
+    event_speaker_ids = []
+    explicit_event_subjects = []
     for event_number, match in enumerate(matches, 1):
         # The speaker tag for this event must be present *after* the preceding
         # vocal event.  An ID used for event 1 cannot silently label event 2.
         lead = detail[previous_end:match.start()]
         marker = list(SPEAKER_RE.finditer(lead))
         event_subject = None
+        speaker_id = None
+        explicit_subject = None
         if not marker:
             problems.append(f"dialogue event {event_number} has no preceding (Sx) speaker ID")
         else:
@@ -135,7 +139,7 @@ def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
             # marker is adjacent, this is a reliable user-speaker binding.
             adjacent = re.search(r"<Subject\s+(\d+)>\s*$", lead[:mark.start()])
             if adjacent:
-                event_subject = int(adjacent.group(1))
+                event_subject = explicit_subject = int(adjacent.group(1))
             elif len(preceding_subjects) == 1:
                 event_subject = int(preceding_subjects[0].group(1))
             if preceding_subjects:
@@ -151,6 +155,8 @@ def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
                         f"(S{speaker_id}) is assigned to both <Subject {other}> and <Subject {source}>"
                     )
         event_subjects.append(event_subject)
+        event_speaker_ids.append(speaker_id)
+        explicit_event_subjects.append(explicit_subject)
         previous_end = match.end()
     if SPEAKER_RE.search(detail[previous_end:]):
         problems.append("speaker ID without a following canonical dialogue event")
@@ -180,26 +186,55 @@ def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
                 elif isinstance(entry, dict):
                     expected.append(str(entry.get("text") or entry.get("utterance") or "").strip())
             actual = [m.group(2).strip() for m in matches]
-            if expected and expected != actual:
+            # Align each original quotation to one or more adjacent tags. Never
+            # merge separate user quotes or erase internal wording/punctuation.
+            # Split events require the SAME grounded Subject, speaker ID and
+            # language. Collective events retain their existing exact shape.
+            from .speaker_ids import _speech_entry
+            groups = []
+            cursor = 0
+            for i, words in enumerate(expected):
+                start = cursor
+                joined = ""
+                while cursor < len(actual):
+                    joined = (joined + " " + actual[cursor]) if cursor > start else actual[cursor]
+                    cursor += 1
+                    if joined == words:
+                        break
+                    if not words.startswith(joined + " ") or not actual[cursor-1]:
+                        break
+                if start == cursor or joined != words:
+                    groups = None
+                    break
+                groups.append(range(start, cursor))
+            if expected and (groups is None or cursor != len(actual)):
                 problems.append("preserved dialogue differs from the user-supplied wording, order, or event count")
-            if request.get("authority") == "user_direction" and speaker_subject_map:
-                for i, entry in enumerate(utterances[:len(event_subjects)]):
-                    name = (str(entry.get("speaker") or entry.get("name") or "").strip()
-                            if isinstance(entry, dict)
-                            else entry.split(":", 1)[0].strip() if isinstance(entry, str) and ":" in entry
-                            else "")
-                    expected_subject = speaker_subject_map.get(name.casefold())
-                    actual_subject = event_subjects[i]
-                    if isinstance(entry, dict) and entry.get("shared_line") is not None and (expected_subject is None or actual_subject is None):
-                        problems.append(f"shared dialogue event {i + 1} has no grounded individual speaker attribution")
-                    elif expected_subject is not None and actual_subject is None:
-                        problems.append(f"dialogue event {i + 1} has no grounded attribution to user-authorized speaker '{name}'")
-                    if (expected_subject is not None and actual_subject is not None
-                            and int(expected_subject) != int(actual_subject)):
-                        problems.append(
-                            f"dialogue event {i + 1} attributed to <Subject {actual_subject}> "
-                            f"but user-authorized speaker '{name}' is <Subject {expected_subject}>"
-                        )
+            elif groups is not None:
+                for i, (entry, indices) in enumerate(zip(utterances, groups), 1):
+                    name, _ = _speech_entry(entry)
+                    expected_subject = (speaker_subject_map or {}).get(name.casefold())
+                    shared = isinstance(entry, dict) and entry.get("shared_line") is not None
+                    if len(indices) > 1:
+                        ids = {event_speaker_ids[j] for j in indices}
+                        subjects = {explicit_event_subjects[j] for j in indices}
+                        languages = {matches[j].group(1).strip().casefold() for j in indices}
+                        if (shared or request.get("authority") != "user_direction"
+                                or expected_subject is None or subjects != {int(expected_subject)}
+                                or None in ids or len(ids) != 1 or len(languages) != 1):
+                            problems.append(f"dialogue quotation {i} split without consistent grounded speaker and language")
+                    if request.get("authority") == "user_direction" and speaker_subject_map:
+                        for j in indices:
+                            actual_subject = event_subjects[j]
+                            if shared and (expected_subject is None or actual_subject is None):
+                                problems.append(f"shared dialogue event {j + 1} has no grounded individual speaker attribution")
+                            elif expected_subject is not None and actual_subject is None:
+                                problems.append(f"dialogue event {j + 1} has no grounded attribution to user-authorized speaker '{name}'")
+                            if (expected_subject is not None and actual_subject is not None
+                                    and int(expected_subject) != int(actual_subject)):
+                                problems.append(
+                                    f"dialogue event {j + 1} attributed to <Subject {actual_subject}> "
+                                    f"but user-authorized speaker '{name}' is <Subject {expected_subject}>"
+                                )
     return problems
 
 

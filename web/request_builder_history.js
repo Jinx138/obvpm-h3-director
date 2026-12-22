@@ -2,17 +2,51 @@
 // H3-DIRECTOR-CONTEXT-DEV09
 // H3-DIRECTOR-CONTEXT-DEV07
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
 import { directorUI } from "./director_ui.js";
 
-// History belongs to its Request Builder inside the ComfyUI workflow JSON.
-// No browser-wide storage, timeline/Recipe synchronization, or backend storage.
-// Only direction + reference_roles are retained, never image or model data.
+// Bundle history belongs to the verified native project, on disk. Vanilla and
+// project-less builders retain their original workflow-local archive. Legacy
+// entries are never automatically attributed to an active project.
 const HISTORY_PROPERTY = "director_request_history_v1";
 const HISTORY_LIMIT = 100;
 const HISTORY_ROW_HEIGHT = 20; // standard one-line ComfyUI control height
 
 function bundleDirectionOnly(node) {
     return [node?.type, node?.comfyClass].some(t => t === "H3DirectorContextRequestBuilderBundle" || t === "H3DirectorContextRequestBuilderVanilla");
+}
+// Bundle restores write widgets without configuring the node. Treat externally
+// changed Directions as fresh drafts; never navigate from a stale selection.
+// This is intentionally not a timeline/track identity detector.
+function restoreAware(node) {
+    return [node?.type, node?.comfyClass].includes("H3DirectorContextRequestBuilderBundle");
+}
+function resetNavigation(node) {
+    const state = node.__directorHistory;
+    if (!state) return;
+    state.cursor = -1;
+    state.draft = widgetsPair(node);
+    state.observed = state.draft;
+}
+function reconcileDirection(node) {
+    reconcileScope(node);
+    const state = node.__directorHistory;
+    if (!restoreAware(node) || !state || state.applying) return;
+    const now = widgetsPair(node);
+    if (!equalLivePair(node, now, state.observed)) {
+        resetNavigation(node);
+        status(node);
+    }
+}
+function observeDirectionCallback(node) {
+    if (!restoreAware(node)) return;
+    const w = node.widgets?.find(x => x.name === "direction");
+    if (!w) return;
+    const original = w.callback;
+    w.callback = function() {
+        try { return original?.apply(this, arguments); }
+        finally { reconcileDirection(node); }
+    };
 }
 function equalLivePair(node, a, b) {
     return bundleDirectionOnly(node) ? !!a && !!b && a.direction === b.direction : equalPair(a,b);
@@ -35,7 +69,7 @@ function equalPair(a, b) {
     return !!a && !!b && a.direction === b.direction && a.reference_roles === b.reference_roles;
 }
 
-function readEntries(node) {
+function readLegacyEntries(node) {
     const raw = node.properties?.[HISTORY_PROPERTY];
     if (!Array.isArray(raw)) return [];
     return raw.filter(validPair).slice(-HISTORY_LIMIT).map(x => ({
@@ -43,14 +77,110 @@ function readEntries(node) {
     }));
 }
 
-function writeEntries(node, entries) {
+function readEntries(node) {
+    const scope=node.__directorHistory?.scope;
+    if(scope?.kind==="project")return (node.__directorHistory.projectEntries??[]).map(x=>({...x}));
+    if(scope?.kind==="blocked")return [];
+    return readLegacyEntries(node);
+}
+const projectScopeCache=new WeakMap();
+function projectScope(node) {
+    if(!restoreAware(node))return {kind:"workflow",key:"workflow"};
+    const timelines=(app.graph?._nodes??[]).filter(n=>[n.type,n.comfyClass].some(t=>t==="H3Timeline"||t==="H3Timeline (obvpm)"));
+    if(!timelines.length)return {kind:"workflow",key:"workflow"};
+    if(timelines.length!==1)return {kind:"blocked",key:"ambiguous",reason:"ambiguous Timeline"};
+    try {
+        const timeline=timelines[0],raw=String(timeline.widgets?.find(w=>w.name==="sequence")?.value??"");
+        const cached=projectScopeCache.get(timeline);
+        let project;
+        if(cached?.raw===raw)project=cached.project;
+        else {
+            if(!raw.trimStart().startsWith("{"))return {kind:"workflow",key:"workflow"};
+            project=JSON.parse(raw)?.project;
+            projectScopeCache.set(timeline,{raw,project});
+        }
+        if(!project)return {kind:"workflow",key:"workflow"};
+        if(typeof project.id!=="string"||!/^[0-9a-f]{32}$/.test(project.id)||typeof project.folder!=="string"||!project.folder.trim())
+            return {kind:"blocked",key:"invalid",reason:"invalid project pointer"};
+        return {kind:"project",key:JSON.stringify([project.id,project.folder]),project:{id:project.id,folder:project.folder}};
+    } catch(_) {return {kind:"blocked",key:"unreadable",reason:"unreadable Timeline"};}
+}
+async function projectHistoryRequest(scope, operation, entries, revision) {
+    const response=await api.fetchApi("/obvpm/director/project_history", {method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({project:scope.project,operation,entries,revision})});
+    const result=await response.json();
+    if(!response.ok)throw Error(result?.error||`HTTP ${response.status}`);
+    if(result?.project_id!==scope.project.id||!Number.isInteger(result.revision)||!Array.isArray(result.entries)||!result.entries.every(validPair))throw Error("invalid project history response");
+    return result;
+}
+function scopeStillCurrent(node,scope,request) {
+    const state=node.__directorHistory;
+    return state?.scope===scope&&state.request===request&&projectScope(node).key===scope.key;
+}
+function refreshProjectHistory(node, executedPair=null) {
+    const state=node.__directorHistory,scope=state?.scope;
+    if(scope?.kind!=="project")return;
+    if(state.writing){state.refreshPending=true;return;}
+    const request=(state.request??0)+1;state.request=request;state.loading=true;state.error="";
+    status(node);
+    projectHistoryRequest(scope,"read").then(result=>{
+        if(!scopeStillCurrent(node,scope,request))return;
+        state.projectEntries=result.entries.slice(-HISTORY_LIMIT);state.revision=result.revision;
+        state.loading=false;state.error="";resetNavigation(node);
+        if(executedPair&&equalLivePair(node,widgetsPair(node),executedPair)&&equalPair(state.projectEntries.at(-1),executedPair))state.cursor=state.projectEntries.length-1;
+        status(node);
+    }).catch(error=>{
+        if(!scopeStillCurrent(node,scope,request))return;
+        state.loading=false;state.projectEntries=[];state.revision=null;state.error=String(error);status(node);
+    });
+}
+function reconcileScope(node) {
+    const state=node.__directorHistory;if(!state)return;
+    const scope=projectScope(node);
+    if(state.scope?.key===scope.key)return;
+    state.scope=scope;state.projectEntries=[];state.revision=null;state.request=(state.request??0)+1;
+    state.loading=false;state.writing=false;state.refreshPending=false;state.error="";
+    resetNavigation(node);
+    if(scope.kind==="project")refreshProjectHistory(node);else status(node);
+}
+function historyReady(node) {
+    reconcileScope(node);const s=node.__directorHistory;
+    if(s?.scope?.kind==="blocked"){notice(node,s.scope.reason);return false;}
+    if(s?.scope?.kind!=="project")return true;
+    if(s.error){refreshProjectHistory(node);return false;}
+    if(s.loading||s.writing||s.revision===null){notice(node,"project history busy");return false;}
+    return true;
+}
+function writeEntries(node, entries, committed=()=>{}) {
+    const state=node.__directorHistory,scope=state?.scope;
+    if(scope?.kind==="blocked")return false;
+    if(scope?.kind==="project"){
+        if(!historyReady(node)||state.scope!==scope)return false;
+        const request=(state.request??0)+1;state.request=request;state.writing=true;
+        status(node);
+        projectHistoryRequest(scope,"replace",entries.slice(-HISTORY_LIMIT),state.revision).then(result=>{
+            if(!scopeStillCurrent(node,scope,request))return;
+            state.projectEntries=result.entries.slice(-HISTORY_LIMIT);state.revision=result.revision;state.writing=false;
+            committed();
+            if(state.refreshPending){state.refreshPending=false;refreshProjectHistory(node);}
+        }).catch(error=>{
+            if(!scopeStillCurrent(node,scope,request))return;
+            state.writing=false;state.error=String(error);state.refreshPending=false;
+            // No silent retry of a mutation against a newer revision.
+            notice(node,"project history not saved: "+String(error));
+        });
+        return true;
+    }
+    return writeLegacyEntries(node,entries,committed);
+}
+function writeLegacyEntries(node, entries, committed) {
     node.properties ??= {};
     // Keep a plain JSON-compatible copy so ComfyUI serializes it with this
-    // Request Builder. Nothing is written to localStorage or to OBVPM shot data.
+    // Request Builder. Legacy entries are never promoted to a project implicitly.
     node.properties[HISTORY_PROPERTY] = entries.slice(-HISTORY_LIMIT).map(x => ({
         direction: x.direction, reference_roles: x.reference_roles,
     }));
     app.graph?.change?.();
+    committed();
     return true;
 }
 
@@ -64,7 +194,10 @@ function status(node, message = "") {
     const label = selected
         ? `${state.cursor + 1}/${entries.length}${equalLivePair(node, current, selected) ? "" : " · edited"}`
         : `draft · ${entries.length} saved`;
-    w.value = `History: ${message || label}`;
+    const scope=state?.scope;
+    const scopeLabel=scope?.kind==="project"?"Project history":scope?.kind==="blocked"?"History unavailable":"History";
+    const detail=scope?.kind==="blocked"?scope.reason:state?.loading?"loading project…":state?.writing?"saving project…":state?.error?"not saved / reload: "+state.error:message||label;
+    w.value = `${scopeLabel}: ${detail}`;
     node.setDirtyCanvas?.(true, true);
     app.graph?.setDirtyCanvas?.(true, true);
 }
@@ -87,6 +220,7 @@ function applyPair(node, pair) {
         }
     } finally {
         state.applying = false;
+        state.observed = widgetsPair(node);
     }
     node.setDirtyCanvas?.(true, true);
     app.graph?.setDirtyCanvas?.(true, true);
@@ -114,6 +248,8 @@ function showIndex(node, entries, index) {
 }
 
 function previous(node) {
+    reconcileDirection(node);
+    if(!historyReady(node))return;
     const entries = readEntries(node);
     if (!entries.length) return notice(node, "no saved entries");
     rememberDraft(node, entries);
@@ -122,6 +258,8 @@ function previous(node) {
 }
 
 function next(node) {
+    reconcileDirection(node);
+    if(!historyReady(node))return;
     const entries = readEntries(node);
     if (!entries.length) return notice(node, "no saved entries");
     const cursor = node.__directorHistory.cursor;
@@ -131,6 +269,8 @@ function next(node) {
 }
 
 function recordPair(pair, node, source) {
+    reconcileDirection(node);
+    if(!historyReady(node))return false;
     if (!validPair(pair) || (!pair.direction.trim() && !pair.reference_roles.trim())) {
         notice(node, "empty direction/roles not saved");
         return false;
@@ -141,22 +281,19 @@ function recordPair(pair, node, source) {
     const prior = entries.findIndex(entry => equalPair(entry, pair));
     if (prior >= 0) entries.splice(prior, 1);
     entries.push(pair);
-    writeEntries(node, entries);
-    const state = node.__directorHistory;
-    if (equalLivePair(node, widgetsPair(node), pair)) {
-        state.cursor = entries.length - 1;
-        state.draft = pair;
-    } else {
-        // The queued run may complete after the user has edited the form.
-        // Store the executed inputs without replacing their live draft.
-        state.cursor = -1;
-        state.draft = widgetsPair(node);
-    }
-    status(node);
-    if (source === "execution") {
-        console.info("[OBVPM Director] executed Request Builder pair recorded in workflow");
-    }
-    return true;
+    return writeEntries(node,entries,()=>{
+        const state = node.__directorHistory;
+        if (equalLivePair(node, widgetsPair(node), pair)) {
+            state.cursor = readEntries(node).length - 1;
+            state.draft = pair;
+        } else {
+            state.cursor = -1;
+            state.draft = widgetsPair(node);
+        }
+        state.observed = widgetsPair(node);
+        status(node);
+        if (source === "execution") console.info("[OBVPM Director] executed Request Builder pair recorded in workflow");
+    });
 }
 
 function save(node) {
@@ -164,6 +301,8 @@ function save(node) {
 }
 
 function removeSelected(node) {
+    reconcileDirection(node);
+    if(!historyReady(node))return;
     const entries = readEntries(node);
     const state = node.__directorHistory;
     const index = state.cursor;
@@ -175,18 +314,22 @@ function removeSelected(node) {
     }
     if (typeof window !== "undefined" && typeof window.confirm === "function" &&
         !window.confirm(`Delete saved Director direction/roles ${index + 1}/${entries.length}?`)) return;
+    const before=widgetsPair(node);
     entries.splice(index, 1);
-    writeEntries(node, entries);
-    if (entries.length) showIndex(node, entries, Math.min(index, entries.length - 1));
-    else showIndex(node, entries, -1);
+    writeEntries(node,entries,()=>{
+        if(!equalLivePair(node,before,widgetsPair(node))){resetNavigation(node);status(node);return;}
+        const committed=readEntries(node);
+        if(committed.length)showIndex(node,committed,Math.min(index,committed.length-1));
+        else showIndex(node,committed,-1);
+    });
 }
 
 const HISTORY_TIPS = {
     "Previous ◀": "Load the previous saved direction.", "◀ Previous": "Load the previous saved direction.",
     "Next ▶": "Load the next saved direction.",
-    "Save": "Save the current direction to this node's history.",
+    "Save": "Save the current direction to the active project or workflow history.",
     "Delete": "Remove the selected history entry.",
-    "Export History": "Export this node's direction history to JSON.",
+    "Export History": "Export the active project or workflow direction history to JSON.",
     "Import History": "Import direction history from JSON."
 };
 function addHistoryButton(node, name, handler) {
@@ -248,6 +391,7 @@ function historyCandidates(data) {
     return candidates;
 }
 function mergeHistory(node, imported) {
+    if(!historyReady(node))return;
     const merged=[];
     // Preserve current history's recency, append only distinct existing pairs.
     for (const pair of [...imported.filter(validPair).slice(-HISTORY_LIMIT),...readEntries(node)]) {
@@ -256,12 +400,13 @@ function mergeHistory(node, imported) {
     }
     const count=merged.length;
     const truncated=count>HISTORY_LIMIT || imported.length>HISTORY_LIMIT;
-    writeEntries(node,merged);
-    node.__directorHistory.cursor=-1;
-    node.__directorHistory.draft=widgetsPair(node);
-    notice(node,`merged ${Math.min(count,HISTORY_LIMIT)} saved${truncated?` (limit ${HISTORY_LIMIT})`:""}`);
+    writeEntries(node,merged,()=>{
+        resetNavigation(node);
+        notice(node,`merged ${Math.min(count,HISTORY_LIMIT)} saved${truncated?` (limit ${HISTORY_LIMIT})`:""}`);
+    });
 }
 function exportHistory(node) {
+    if(!historyReady(node))return;
     const entries=readEntries(node);
     if(!entries.length)return notice(node,"no saved entries");
     const blob=new Blob([JSON.stringify({schema:"obvpm-director-history-v1",entries},null,2)],{type:"application/json"});
@@ -271,6 +416,8 @@ function exportHistory(node) {
     notice(node,`exported ${entries.length} saved`);
 }
 function importHistory(node) {
+    if(!historyReady(node))return;
+    const scope=node.__directorHistory?.scope;
     const input=document.createElement("input");input.type="file";input.accept=".json,application/json";
     input.onchange=async()=>{
         try {
@@ -284,6 +431,8 @@ function importHistory(node) {
                 index=Number(selected)-1;
                 if(!Number.isInteger(index)||index<0||index>=candidates.length)return notice(node,"invalid history selection");
             }
+            reconcileScope(node);
+            if(node.__directorHistory?.scope!==scope)return notice(node,"project changed; import cancelled");
             mergeHistory(node,candidates[index].entries);
         } catch(e){notice(node,"history import failed: "+String(e));}
     };
@@ -293,6 +442,8 @@ function importHistory(node) {
 function attachHistory(node) {
     if (node.__directorHistory || !node.addWidget || !node.widgets?.some(w=>w.name === "direction") || (!bundleDirectionOnly(node) && !node.widgets?.some(w=>w.name === "reference_roles"))) return;
     node.__directorHistory = {cursor: -1, draft: widgetsPair(node), applying: false};
+    resetNavigation(node);
+    observeDirectionCallback(node);
     if (!addHistoryRow(node,"director_history_actions",[["◀ Previous",previous],["Next ▶",next],["Save",save],["Export History",exportHistory],["Import History",importHistory]])) {
         addHistoryButton(node, "History · ◀ Previous", previous);
         addHistoryButton(node, "History · Next ▶", next);
@@ -313,18 +464,26 @@ function attachHistory(node) {
         label.options = {...(label.options || {}), serialize: false, readOnly: true};
         label.disabled = true;
     }
+    reconcileScope(node);
     status(node);
 }
 
 app.registerExtension({
     name: "obvpm-director.request-builder-history",
+    setup(){
+        // No server polling: only reload on project identity changes or when a
+        // queued Builder result proves it saved to the active project.
+        setInterval(()=>{
+            for(const node of app.graph?._nodes??[])if(restoreAware(node)&&node.__directorHistory)reconcileScope(node);
+        },500);
+    },
     // Ensure the new builder attaches even when the native node-created hook runs
     // before its widgets exist, or a frontend restores a node from workflow JSON.
     nodeCreated(node) {
         if (((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle") || ((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle")) attachHistory(node);
     },
     loadedGraphNode(node) {
-        if (((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle") || ((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle")) { attachHistory(node); status(node); }
+        if (((node.comfyClass === "H3DirectorContextRequestBuilder" || node.comfyClass === "H3DirectorContextRequestBuilderVanilla") || node.comfyClass === "H3DirectorContextRequestBuilderBundle") || ((node.type === "H3DirectorContextRequestBuilder" || node.type === "H3DirectorContextRequestBuilderVanilla") || node.type === "H3DirectorContextRequestBuilderBundle")) { attachHistory(node); reconcileDirection(node); status(node); }
     },
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData.name !== "H3DirectorRequestBuilder" && (nodeData.name !== "H3DirectorContextRequestBuilder" && nodeData.name !== "H3DirectorContextRequestBuilderVanilla" && nodeData.name !== "H3DirectorContextRequestBuilderBundle")) return;
@@ -336,7 +495,7 @@ app.registerExtension({
         };
         const serialized = nodeType.prototype.onSerialize;
         nodeType.prototype.onSerialize = function(info) {
-            const saved = Array.isArray(this.properties?.[HISTORY_PROPERTY]) ? readEntries(this) : null;
+            const saved = Array.isArray(this.properties?.[HISTORY_PROPERTY]) ? readLegacyEntries(this) : null;
             const result = serialized?.apply(this, arguments);
             if (info && saved !== null) {
                 info.properties ??= {};
@@ -358,8 +517,7 @@ app.registerExtension({
             // onConfigure is called once the saved node properties have been
             // restored. Never replace the workflow's current Direction/roles.
             if (this.__directorHistory) {
-                this.__directorHistory.cursor = -1;
-                this.__directorHistory.draft = widgetsPair(this);
+                resetNavigation(this);
                 status(this);
             }
             return result;
@@ -380,6 +538,20 @@ app.registerExtension({
             if (!raw) return;
             try {
                 const pair = typeof raw === "string" ? JSON.parse(raw) : raw;
+                reconcileScope(this);
+                if(restoreAware(this)){
+                    const metaRaw=message?.director_project_history?.[0]??message?.director_project_history;
+                    const meta=typeof metaRaw==="string"?JSON.parse(metaRaw):metaRaw;
+                    const scope=this.__directorHistory.scope;
+                    if(meta?.project_id){
+                        // The backend already recorded the exact queued project.
+                        if(scope?.kind==="project"&&scope.project.id===meta.project_id){
+                            if(meta.stored)refreshProjectHistory(this,pair);else notice(this,"execution history not saved");
+                        }
+                        return;
+                    }
+                    if(scope?.kind!=="workflow")return notice(this,"execution history not saved: no queued project identity");
+                }
                 recordPair(pair, this, "execution");
             } catch (error) {
                 console.warn("[OBVPM Director] invalid executed history payload", error);

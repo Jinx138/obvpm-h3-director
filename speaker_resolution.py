@@ -60,6 +60,19 @@ def _delivery_speaker_subject(speaker: str, analysis: dict):
         actor_matches.add(named)
     if actor_matches:
         return next(iter(actor_matches)) if len(actor_matches) == 1 else None
+    # A short cast name can be the unique alias of a numeric RefMod label.
+    # Never displace an exact label or accept ambiguous short aliases.
+    labels = _subject_label_candidates(analysis)
+    alias = speaker.casefold()
+    if alias not in labels:
+        candidates = set()
+        for label, ids in labels.items():
+            match = re.fullmatch(r"(.+)_\d+", label)
+            if match and match[1] == alias:
+                candidates.update(ids)
+        candidates &= allowed
+        if candidates:
+            return next(iter(candidates)) if len(candidates) == 1 else None
 
     # Require ALL descriptive anchor words and a unique match. Common role
     # nouns and grammatical glue are not identity-discriminating anchors.

@@ -863,20 +863,30 @@ class H3DirectorContextRequestBuilderBundle(H3DirectorContextRequestBuilder):
             "reference_context": req.pop("reference_context"),
             "timeline_bundle": ("OBVPM_BUNDLE", {"tooltip": "Connect Get_h3_timeline_outputs. Reads length (24 fps), pin_specs (continuity and relevant audio metadata), hunting and hunt_count. Audio contents are not analyzed; native queue and conditioning remain owned by OBVPM."}), **req}
         spec["optional"] = {k:v for k,v in spec["optional"].items() if k in ("audio_in", "video_in")}
+        spec.setdefault("hidden", {})["queued_prompt"] = "PROMPT"
         return spec
 
     def build(self, direction, flavour_profile, reference_context, timeline_bundle,
-              reference_roles="", audio_in=None, video_in=None):
+              reference_roles="", audio_in=None, video_in=None, queued_prompt=None):
         if not isinstance(timeline_bundle, dict):
             raise ValueError("Connect the OBVPM h3_timeline_outputs bundle (named dictionary).")
         if "length" not in timeline_bundle or timeline_bundle["length"] is None:
             raise ValueError("Timeline bundle is missing length (24-fps frame count).")
         if "pin_specs" not in timeline_bundle:
             raise ValueError("Timeline bundle is missing pin_specs; continuity cannot be determined safely.")
-        return super().build(direction, 5.2, flavour_profile, reference_context,
+        result = super().build(direction, 5.2, flavour_profile, reference_context,
             pin_specs=timeline_bundle["pin_specs"], reference_roles="",
             audio_in=audio_in, video_in=video_in, length=timeline_bundle["length"],
             hunting=timeline_bundle.get("hunting"), hunt_count=timeline_bundle.get("hunt_count"))
+        # The submitted graph contains the project pointer even if the user
+        # switches projects while this job is in flight. Missing proof never
+        # falls back to the currently visible project.
+        from .project_history import record_execution
+        history = result.get("ui", {}).get("director_request_history", [])
+        if history:
+            record = record_execution(queued_prompt, json.loads(history[0]))
+            result["ui"]["director_project_history"] = [json.dumps(record)]
+        return result
 
 
 

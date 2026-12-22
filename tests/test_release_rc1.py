@@ -44,7 +44,7 @@ class Release(unittest.TestCase):
      if version is not None:
       self.assertRegex(version,r'^(?:unknown|[0-9a-f]{40}|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$')
      if n['type'].startswith('H3Director'):
-      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.2')
+      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.3')
      w=n.get('widgets_values_named',{})
      if n['type'] in ('H3DirectorAnalysisSnapshot','H3DirectorShotState'):self.assertIs(w['materialized'],False)
      if n['type']=='H3DirectorShotState':self.assertFalse(n['properties'].get('director_auto_approve_v1',False))
@@ -71,3 +71,26 @@ class Release(unittest.TestCase):
      if t=='OllamaImageList_Connectivity':
       self.assertEqual(w['model'],'');self.assertEqual(w['url'],'http://127.0.0.1:11434')
      for k in props:self.assertFalse(k.startswith(('director_history','director_prepared','director_reservation')),(p.name,t,k))
+
+ def test_restore_groups_v073(self):
+  for p in (ROOT/'examples').glob('*.json'):
+   data=json.loads(p.read_text()); groups={g['title']:g['bounding'] for g in data['groups']}
+   def inside(bounds):
+    x,y,w,h=bounds
+    return {n['id'] for n in data['nodes'] if x<=n['pos'][0]<=x+w and y<=n['pos'][1]<=y+h}
+   recipe={n['id'] for n in data['nodes'] if n['type']=='H3DirectorRecipePrompt'}
+   self.assertEqual(len(recipe),1,p.name)
+   self.assertEqual(inside(groups['Director Prompt [restore]']),recipe,p.name)
+   engine='Director Engine' if 'Vanilla' in p.name else 'Director Engine [restore]'
+   core_ids={g['id'] for g in data['definitions']['subgraphs']}
+   expected={n['id'] for n in data['nodes'] if n['type'] in core_ids or n['type']=='H3DirectorShotState'}
+   self.assertEqual(len(expected),2,p.name)
+   self.assertEqual(inside(groups[engine]),expected,p.name)
+   input_types={'H3DirectorFlavour','H3DirectorContextRequestBuilderBundle','H3DirectorContextRequestBuilderVanilla','H3DirectorContextPrepareBundle','H3DirectorContextPrepare'}
+   self.assertTrue({n['id'] for n in data['nodes'] if n['type'] in input_types}<=inside(groups['Director Inputs [restore]']),p.name)
+   for graph in [data,*data['definitions']['subgraphs']]:
+    for node in graph['nodes']:
+     self.assertNotIn('director_request_history_v1',node.get('properties',{}),p.name)
+     self.assertNotIn('director_snapshot_project_v1',node.get('properties',{}),p.name)
+     self.assertNotIn('director_analysis_snapshot_v1',node.get('widgets_values_named',{}),p.name)
+     self.assertNotIn('[Director manual approval v1:',str(node.get('widgets_values',[])),p.name)

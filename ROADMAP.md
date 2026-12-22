@@ -1,4 +1,4 @@
-# Roadmap — after v0.7.0
+# Roadmap — after v0.7.3
 
 The following are planned development directions, not release commitments.
 
@@ -13,6 +13,7 @@ Build on OBVPM's native audio, transcription/lyrics and timing facilities where 
 - Props and wardrobe references, richer reference roles and further visual RefMod integration.
 - Nonlexical vocal fidelity and broader dialogue/continuity regression coverage.
 - Backend-agnostic Core diagnostics and workflow compatibility ([issue #2](https://github.com/Jinx138/obvpm-h3-director/issues/2)).
-- Evaluate snapshot/restore semantics and UI changes against concrete needs; OBVPM remains authoritative for timeline state and native generation.
+- Continue observing shot-scoped restore, project history and manual approval in real projects; OBVPM remains authoritative for timeline state and native generation.
+- Evaluate optional temporal fidelity diagnostics only if real use justifies them; preserve user-directed coordination and creative freedom. No automatic temporal rewrite is enabled.
 
 Preserve creative autonomy, current reference authority, strict validation, native hunting and practical local context budgets. Simultaneous speech realization and audio quality remain model-dependent.

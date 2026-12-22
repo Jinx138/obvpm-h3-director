@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.3 — Timeline-Aware Director
+
+- Preserve actor-specific performance timing and causal responses through Analyst and Composer. Remove unnecessary general rhythmic wording and ground audio timing in the intended action; deliberate coordination remains available.
+- Reset Bundle Direction History navigation on external Direction changes and keep restored drafts safe from late execution results.
+- Invalidate stale Context Prepare payloads when effective upstream reference sources change, including virtual Get/Set connections. Keep saved shot maps separate and do not queue automatically.
+- Restore shot-scoped raw analysis and matching Director Context through the outer Core in the native restore group. Clear unproven snapshots across shot/project changes; offer a clearly marked saved-analysis fallback for older shots.
+- Persist Bundle Direction History by native OBVPM project, with queued-project attribution and revision-guarded writes. Preserve workflow-local legacy history and deliberate import/export.
+- Correct staging-prefixed speaker extraction and unique short-name aliases; accept flexible segmentation of one quotation with exact wording, order and speaker fidelity. Keep genuine attribution and dialogue errors blocking automatic approval.
+- Persist explicit manual Apply evidence alongside the original validation report. Distinguish MANUAL APPLIED from an unaccepted SAVED FAIL; invalidate approval when the saved prompt/shot changes.
+- Update portable workspace versions and outer OBVPM restore group labels. No native OBVPM source changes or new mandatory dependencies.
+
 ## v0.7.2 — UI & Reliability Update
 
 - Introduce compact, theme-aware public-facing Director controls inspired by native OBVPM, with grouped toolbars, clearer status text and fewer unused layout rows.

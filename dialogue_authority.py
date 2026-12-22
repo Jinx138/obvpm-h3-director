@@ -73,6 +73,15 @@ def _closing_quote(line, start, closer):
 def _speaker_from_lead(lead):
     """Keep the attributed actor, not the actor's adjacent stage directions."""
     lead = _local_speech_lead(lead).lstrip(' \t.;,!?')
+    # A framing cue followed by a comma is not part of the speaker's name.
+    # Strip only bounded production terminology; keep descriptive identities
+    # (e.g. "the man in the green shirt") and explicit speaker conflicts intact.
+    framing = re.match(
+        r"(?i)^(?:(?:extreme|medium|tight|wide)\s+)?(?:close[- ]up|shot)\s*,\s*"
+        r"|^(?:medium|wide|full|long)\s+shot\s*,\s*", lead)
+    if framing:
+        lead = lead[framing.end():]
+        lead = re.sub(r"(?i)^(?:well[- ]lit|illuminated|backlit|rim[- ]lit|spotlit)\s+", "", lead)
     # A same-line reply may begin 'and Bryn replies' after a quotation.
     lead = re.sub(r'(?i)^(?:and|then)\s+', '', lead)
     action = _ACTION_CUE.search(lead)

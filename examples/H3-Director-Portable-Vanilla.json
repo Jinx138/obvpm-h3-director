@@ -23,10 +23,10 @@
       "title": "H3 Director · Quick Start",
       "properties": {},
       "widgets_values": [
-        "# H3 Director\n### QUICK START · VANILLA H3 / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nConnect **Recipe Prompt** to your native H3 prompt input. Open **H3 Director Core** and set up both llama.cpp sessions (see Quick setup inside Core). No OBVPM timeline or Get/Set nodes are needed for this workspace.\n\n#### 01 — Prepare your references\nConnect the same pictures as native H3 directly to Context Prepare. For visual RefMods, connect the native mods output and enable `use_refmods`. Execute Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh previews and the **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Set `duration_seconds` on Context Request Builder to match your intended H3 clip length.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Troubleshooting\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "# H3 Director\n### QUICK START · VANILLA H3 / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nConnect **Recipe Prompt** to your native H3 prompt input. Open **H3 Director Core** and set up both llama.cpp sessions (see Quick setup inside Core). No OBVPM timeline or Get/Set nodes are needed for this workspace.\n\n#### 01 — Prepare your references\nConnect the same pictures as native H3 directly to Context Prepare. For visual RefMods, connect the native mods output and enable `use_refmods`. Execute Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh previews and the **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Set `duration_seconds` on Context Request Builder to match your intended H3 clip length.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls. Manual approval preserves the validation report.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Troubleshooting\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       ],
       "widgets_values_named": {
-        "text": "# H3 Director\n### QUICK START · VANILLA H3 / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nConnect **Recipe Prompt** to your native H3 prompt input. Open **H3 Director Core** and set up both llama.cpp sessions (see Quick setup inside Core). No OBVPM timeline or Get/Set nodes are needed for this workspace.\n\n#### 01 — Prepare your references\nConnect the same pictures as native H3 directly to Context Prepare. For visual RefMods, connect the native mods output and enable `use_refmods`. Execute Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh previews and the **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Set `duration_seconds` on Context Request Builder to match your intended H3 clip length.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Troubleshooting\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
+        "text": "# H3 Director\n### QUICK START · VANILLA H3 / LLAMA.CPP\n\n---\n\n#### 00 — Integrate the workspace\nConnect **Recipe Prompt** to your native H3 prompt input. Open **H3 Director Core** and set up both llama.cpp sessions (see Quick setup inside Core). No OBVPM timeline or Get/Set nodes are needed for this workspace.\n\n#### 01 — Prepare your references\nConnect the same pictures as native H3 directly to Context Prepare. For visual RefMods, connect the native mods output and enable `use_refmods`. Execute Context Prepare, click a reference entity card to edit its Pictures or RefMods, then execute Prepare again to refresh previews and the **reference map**. The **saved shot map** shows the captured shot independently. Prefer `audio_weight = 0` for visual RefMods; Director does not apply or modify native weights.\n\n#### 02 — Direct your shot\nDescribe what happens in natural language. Quote exact dialogue. Select a Director Flavour if desired. Set `duration_seconds` on Context Request Builder to match your intended H3 clip length.\n\n#### 03 — Press DIRECT\n**Analyst** designs the shot; **Composer** creates the H3 prompt; **Validator** checks it.\n\n- **Auto-Approve ON:** a fresh PASS or WARNING can update Recipe and continue to native generation; FAIL stops automatic approval.\n- **Auto-Approve OFF:** review, use **APPLY** in Shot Editor, then use native generation controls. Manual approval preserves the validation report.\n\n### Materialization & manual edits\n- **Core OFF / Shot OFF:** analyze and compose.\n- **Core ON / Shot OFF:** recompose from saved analysis.\n- **Shot ON:** reuse the existing Recipe with Auto-Approve ON; otherwise DIRECT does not execute.\n\nSwitch Core materialized from ON to OFF to open both gates, or open them manually to re-analyze (including after changing reference or audio context). Use DIRECT with open gates, not the global Queue. With Shot Editor materialized, edit **Recipe Prompt** and use native generation without rerunning the LLMs.\n\n### Troubleshooting\n**Unexpected LLM execution?** Disconnect diagnostic Show Text / Preview nodes from LLM branches; extra outputs may bypass materialization.\n\n[GitHub Repository](https://github.com/Jinx138/obvpm-h3-director) · [Video Tutorial](https://youtu.be/lr9s8cKtACQ)\n"
       },
       "color": "#283944",
       "bgcolor": "#19282f"
@@ -104,7 +104,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -231,7 +231,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorContextRequestBuilderVanilla"
       },
       "widgets_values": [
@@ -476,7 +476,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -550,7 +550,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -705,7 +705,7 @@
         }
       ],
       "properties": {
-        "ver": "0.7.2",
+        "ver": "0.7.3",
         "Node name for S&R": "H3DirectorContextPrepare",
         "cnr_id": "h3-obvpm-director"
       },
@@ -1236,7 +1236,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1862,7 +1862,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1936,7 +1936,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -2011,7 +2011,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorVRAMHandoff"
             },
             "widgets_values": [
@@ -2148,7 +2148,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.2",
+              "ver": "0.7.3",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [

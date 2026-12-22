@@ -887,6 +887,7 @@ function putWidgetAfter(node, name, predecessor) {
 // ComfyUI evaluate its ancestors without scheduling unrelated H3 outputs.
 // Fail closed: never fall back to app.queuePrompt(0, 1) (whole workflow).
 async function executeDirectorOnly(editor) {
+    syncDirectorCore();
     return runDirectorAndHunt(editor);
 }
 
@@ -913,6 +914,34 @@ function recipeNotice(message) {
     }
 }
 
+// Separate approval evidence travels with the existing native shot report.
+// The Validator's original verdict remains intact. No approval is inferred
+// from materialized or from the Recipe merely containing the same text.
+const MANUAL_APPROVAL_RE = /\n\[Director manual approval v1: ([0-9]+:[0-9]+:[0-9]+)\]$/;
+function originalValidation(value) { return String(value??"").replace(MANUAL_APPROVAL_RE, ""); }
+const manualApprovalKeyCache = new WeakMap();
+function manualApprovalKey(editor, report) {
+    const values=[coreSnapshotProject(),widgetOf(editor,"shot_direction")?.value??"",
+        widgetOf(editor,"shot_analysis")?.value??"",widgetOf(editor,"shot_h3_prompt")?.value??"",report];
+    const cached=manualApprovalKeyCache.get(editor);
+    if(cached&&values.every((v,i)=>v===cached.values[i]))return cached.key;
+    const text=JSON.stringify(values);
+    let a=2166136261,b=5381;
+    for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619);b=Math.imul(b,33)^text.charCodeAt(i);}
+    const key=`${text.length}:${a>>>0}:${b>>>0}`;
+    manualApprovalKeyCache.set(editor,{values,key});return key;
+}
+function manualApprovalMatches(editor) {
+    const report=String(widgetOf(editor,"shot_validation")?.value??""), m=report.match(MANUAL_APPROVAL_RE);
+    return !!m && m[1]===manualApprovalKey(editor,originalValidation(report));
+}
+function recordManualApproval(editor) {
+    const w=widgetOf(editor,"shot_validation"); if(!w)return;
+    const report=originalValidation(w.value);
+    w.value=report+`\n[Director manual approval v1: ${manualApprovalKey(editor,report)}]`;
+    w.callback?.(w.value,app.canvas,editor,w);
+    editor.graph?.change?.(); app.graph?.change?.();
+}
 function applyApprovedPrompt(editor) {
     const materialized = editor.widgets?.find(w => w.name === "materialized")?.value === true;
     const prompt = editor.widgets?.find(w => w.name === "shot_h3_prompt")?.value;
@@ -950,7 +979,7 @@ function applyApprovedPrompt(editor) {
         recipeNotice("Recipe node has no prompt_text widget; nothing was changed.");
         return false;
     }
-    if (widget.value === prompt) return true;
+    if (widget.value === prompt) { recordManualApproval(editor); return true; }
     if (typeof widget.value === "string" && widget.value.trim()) {
         // The Recipe prompt might be the historical take currently selected
         // by OBVPM Sync. Overwriting it MUST be a deliberate act.
@@ -967,6 +996,8 @@ function applyApprovedPrompt(editor) {
     target.setDirtyCanvas?.(true, true);
     app.graph?.change?.();
     app.graph?.setDirtyCanvas?.(true, true);
+    if(widget.value!==prompt)return false;
+    recordManualApproval(editor);
     console.log(`[OBVPM Director] applied ${prompt.length} chars to Recipe node #${target.id}. ` +
         "Use its prompt output directly for H3. Director workspace unchanged.");
     return true;
@@ -1324,7 +1355,11 @@ function resetMaterializedShotStates(reason) {
     let changedSnapshots = 0;
     for (const node of allDirectorGraphNodes().map(e => e.node)) {
         if (isShotStateNode(node) && setMaterialized(node, false)) changedEditors++;
-        if (isAnalysisSnapshotNode(node) && setMaterialized(node, false)) changedSnapshots++;
+        if (isAnalysisSnapshotNode(node)) {
+            if (setMaterialized(node, false)) changedSnapshots++;
+            const host=allDirectorGraphNodes().find(e=>e.node===node)?.host;
+            if(coreSnapshotBindings.has(host))clearCoreSnapshot(node,false);
+        }
     }
     if (changedEditors || changedSnapshots) {
         for (const node of allDirectorGraphNodes().map(e => e.node)) {
@@ -1389,6 +1424,7 @@ function watchTimelineNext() {
 }
 
 function refreshAnalysis(snapshot) {
+    if(snapshot)snapshot.__directorLegacyShotFallback=false;
     setMaterialized(snapshot,false);
     for (const builder of upstreamRequestBuilders(snapshot)) updateReferenceStatus(builder,"○ Reference roles: waiting for refreshed Pass #1");
     for (const editor of downstreamEditors(snapshot)) { setMaterialized(editor,false); editor.__directorValidationFresh = false; }
@@ -1476,13 +1512,13 @@ function passOneDirection(snapshot, editor = null) {
     const frozen = widgetOf(snapshot,"materialized")?.value === true;
     // Saved normalized analysis is a secondary, explicitly labeled source.
     // Never present an older Shot Editor result as a newly pending Pass #1.
-    if ((!analysis || !analysis.intent) && frozen && widgetOf(editor,"materialized")?.value === true) {
+    if ((!analysis || !analysis.intent) && (frozen || snapshot?.__directorLegacyShotFallback===true) && widgetOf(editor,"materialized")?.value === true) {
         analysis = parseSavedAnalyst(widgetOf(editor,"shot_analysis")?.value);
         normalized = !!analysis;
     }
     if (!analysis || !analysis.intent || typeof analysis.intent !== "object") return "";
-    const out = [frozen
-        ? (normalized ? "Saved Pass #1 · Composer-normalized analysis (raw snapshot unavailable)" : "Captured Pass #1 · Analyst direction (before Composer normalization)")
+    const out = [normalized ? "Saved Pass #1 · Composer-normalized analysis (raw snapshot unavailable)" : frozen
+        ? "Captured Pass #1 · Analyst direction (before Composer normalization)"
         : "Previous Pass #1 · refresh pending (not a new analysis)"];
     const fields = (object, keys) => keys.flatMap(([key,label]) => {
         const v = object?.[key];
@@ -1612,6 +1648,7 @@ function coreStatus(host,snapshot,editor,compatible,configurationIssue="") {
     if (!compatible) return "FAIL · missing/incompatible Core nodes or connections — View Status";
     if (!editor) return "WARNING · connect Shot Editor";
     if (widgetOf(snapshot,"materialized")?.value === true && !snapshotComplete(snapshot)) return "FAIL · frozen snapshot incomplete — turn Pass #1 OFF";
+    if (widgetOf(editor,"materialized")?.value === true && manualApprovalMatches(editor)) return "MANUAL APPLIED · View Status";
     if (!widgetOf(snapshot,"materialized")?.value || !widgetOf(editor,"materialized")?.value) return "IDLE · DIRECT / analysis pending";
     const validation=String(widgetOf(editor,"shot_validation")?.value ?? "");
     const prompt=String(widgetOf(editor,"shot_h3_prompt")?.value ?? "");
@@ -1721,7 +1758,8 @@ function buildCoreStatusReport(host) {
     else {
         const outcome=validationOutcome(validation);
         if(outcome.repaired) out.push(outcome.state==="PASS"?"Normalization applied; final validator checks passed.":outcome.state==="WARNING"?"Normalization applied; advisory warnings remain.":"Normalization applied; remaining findings are not waived.");
-        out.push("",validation);
+        if (manualApprovalMatches(editor)) out.push("Manual approval recorded for this exact saved prompt. Original validation verdict follows.");
+        out.push("",originalValidation(validation));
     }
     try {
         const ctx=JSON.parse(String(widgetOf(snapshot,"snapshot_director_context")?.value??""));
@@ -1734,6 +1772,190 @@ function buildCoreStatusReport(host) {
     } catch (_) { /* no saved context */ }
     return out.join("\n");
 }
+// dev12: One restore row for the exact raw Pass #1/context pair. The
+// internal Snapshot remains the backend source of truth. No timeline writes.
+const CORE_SNAPSHOT_ROW = "director_analysis_snapshot_v1";
+const CORE_SNAPSHOT_PROOF = "director_snapshot_project_v1";
+const coreSnapshotBindings = new WeakMap();
+const coreProjectCache = new WeakMap();
+const coreShotKeyCache = new WeakMap();
+function coreSnapshotProject() {
+    const timeline = uniqueTimeline(app.graph);
+    if (!timeline) return null;
+    try {
+        const raw=String(widgetOf(timeline,"sequence")?.value??"");
+        const cached=coreProjectCache.get(timeline);
+        if(cached?.raw===raw)return cached.project;
+        const doc=JSON.parse(raw);
+        const project=typeof doc?.project?.id==="string" && doc.project.id ? doc.project.id : null;
+        coreProjectCache.set(timeline,{raw,project});return project;
+    } catch (_) { return null; }
+}
+function coreShotKey(editor) {
+    if (!editor) return null;
+    // Exclude the editable H3 prompt and both gates: manual edits/recompose
+    // must not invalidate their own analysis. Compact, non-security fingerprint.
+    const direction=widgetOf(editor,"shot_direction")?.value??"",analysis=widgetOf(editor,"shot_analysis")?.value??"";
+    const cached=coreShotKeyCache.get(editor);
+    if(cached?.direction===direction&&cached.analysis===analysis)return cached.key;
+    const text=JSON.stringify([direction,analysis]);
+    let a=2166136261,b=5381;
+    for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619);b=Math.imul(b,33)^text.charCodeAt(i);}
+    const key=`${text.length}:${a>>>0}:${b>>>0}`;
+    coreShotKeyCache.set(editor,{direction,analysis,key});return key;
+}
+function coreLoadedSelection() {
+    const t=uniqueTimeline(app.graph);
+    if(typeof t?.__obvpmTlSel!=="function")return undefined;
+    try {
+        if(typeof localStorage!=="undefined"&&localStorage.getItem("obvpm.tl.sync_settings")==="0")return undefined;
+        const sel=t.__obvpmTlSel();
+        return sel?.focus ? JSON.stringify([sel.track,sel.focus]) : null;
+    } catch(_){return undefined;}
+}
+function coreSnapshotPair(snapshot) {
+    const v=snapshotWidgetValues(snapshot);
+    if (typeof v.materialized!=="boolean" || typeof v.snapshot_raw_analysis!=="string" || typeof v.snapshot_director_context!=="string") return null;
+    if (!parseSavedAnalyst(v.snapshot_raw_analysis)?.intent) return null;
+    try {const c=JSON.parse(v.snapshot_director_context);if(!c||typeof c!=="object"||Array.isArray(c))return null;} catch(_){return null;}
+    return v;
+}
+function clearCoreSnapshot(snapshot, legacy=false) {
+    if(!snapshot)return;
+    snapshot.__directorLegacyShotFallback=legacy;
+    const v=snapshotWidgetValues(snapshot);
+    if(v.materialized || v.snapshot_raw_analysis || v.snapshot_director_context)
+        applyWidgetValues(snapshot,{materialized:false,snapshot_raw_analysis:"",snapshot_director_context:""},["snapshot_raw_analysis","snapshot_director_context","materialized"]);
+}
+function coreSnapshotEnvelope(host) {
+    const binding=coreSnapshotBindings.get(host);
+    if(!binding)return "";
+    const {snapshot,editor}=corePassOneSources(host);
+    const pair=coreSnapshotPair(snapshot);
+    if(!pair || binding.project!==coreSnapshotProject() || binding.editorKey!==coreShotKey(editor))return "";
+    return JSON.stringify({schema:1,project:binding.project,shot:binding.editorKey,...pair});
+}
+function decodeCoreSnapshot(value) {
+    if(typeof value!=="string"||!value)return null;
+    try {
+        const v=JSON.parse(value);
+        if(v?.schema!==1 || !(v.project===null||typeof v.project==="string") || !(v.shot===null||typeof v.shot==="string") || typeof v.materialized!=="boolean" || typeof v.snapshot_raw_analysis!=="string" || typeof v.snapshot_director_context!=="string" || !parseSavedAnalyst(v.snapshot_raw_analysis)?.intent)return null;
+        const ctx=JSON.parse(v.snapshot_director_context);
+        return ctx&&typeof ctx==="object"&&!Array.isArray(ctx)?v:null;
+    }catch(_){return null;}
+}
+function restoreCoreSnapshot(host,value) {
+    const binding=coreSnapshotBindings.get(host);
+    if(!binding)return;
+    const {snapshot,editor}=corePassOneSources(host);
+    if(!snapshot)return;
+    const v=decodeCoreSnapshot(value), project=coreSnapshotProject();
+    binding.project=project;
+    binding.selection=coreLoadedSelection();
+    if(v && v.project===project){
+        binding.editorKey=v.shot;
+        binding.pending=true;
+        snapshot.__directorLegacyShotFallback=false;
+        // Do not call the outer gate callback: Editor's gate is restored independently.
+        applyWidgetValues(snapshot,v,["snapshot_raw_analysis","snapshot_director_context","materialized"]);
+    }else{
+        binding.editorKey=coreShotKey(editor);
+        binding.pending=true;
+        clearCoreSnapshot(snapshot,true);
+    }
+    binding.restoredPair=!!(v&&v.project===project);
+}
+function attachCoreSnapshotRestore(host,snapshot,editor) {
+    if(!snapshot || !editor || !graphNodes(app.graph).includes(host) || !uniqueTimeline(app.graph))return;
+    if(coreSnapshotBindings.has(host))return;
+    const project=coreSnapshotProject(), editorKey=coreShotKey(editor);
+    const proof=host.properties?.[CORE_SNAPSHOT_PROOF];
+    const binding={project,editorKey,selection:coreLoadedSelection(),pending:false,restoredPair:false};
+    coreSnapshotBindings.set(host,binding);
+    // Old workflows can hold another project's raw snapshot. Only the new
+    // serialization proof may authorize a raw pair on first attachment.
+    if(!(proof?.schema===1 && proof.project===project && proof.shot===editorKey))clearCoreSnapshot(snapshot,!!binding.selection);
+    const w=host.addWidget("text",CORE_SNAPSHOT_ROW,"",v=>restoreCoreSnapshot(host,v),{serialize:true});
+    if(!w){coreSnapshotBindings.delete(host);return;}
+    w.serialize=true;
+    hideDirectorWidget(w);
+    // A live getter avoids the polling race when OBVPM saves settings directly
+    // after an execution. The native writer calls the callback after assignment.
+    Object.defineProperty(w,"value",{configurable:true,enumerable:true,get:()=>coreSnapshotEnvelope(host),set:()=>{}});
+    const previous=host.onSerialize;
+    host.onSerialize=function(data){
+        const result=previous?.apply(this,arguments);
+        const value=coreSnapshotEnvelope(this), v=decodeCoreSnapshot(value);
+        data.widgets_values_named={...(data.widgets_values_named??{}),[CORE_SNAPSHOT_ROW]:value};
+        data.properties={...(data.properties??{})};
+        if(v)data.properties[CORE_SNAPSHOT_PROOF]={schema:1,project:v.project,shot:v.shot};
+        else delete data.properties[CORE_SNAPSHOT_PROOF];
+        return result;
+    };
+    // Native 0.6.1 custom restore rows allow an explicit empty/legacy state
+    // to clear the pair. Dry runs are pure. Preserve other custom hooks.
+    if(typeof host.obvpmRestoreRows!=="function" && typeof host.obvpmRestoreApply!=="function"){
+        host.obvpmRestoreRows=values=>{
+            const from=coreSnapshotEnvelope(host), to=typeof values?.[CORE_SNAPSHOT_ROW]==="string"?values[CORE_SNAPSHOT_ROW]:"";
+            const live=corePassOneSources(host).snapshot;
+            const rows=[];
+            if(from!==to || (to==="" && (widgetOf(live,"snapshot_raw_analysis")?.value || isFrozen(live))))rows.push({key:CORE_SNAPSHOT_ROW,what:"Director Pass #1 snapshot",from,to,checked:true});
+            // Preserve the outer seed controls that native Restore previously read.
+            for(const name of ["analysis_seed","editor_seed"]){
+                const w=widgetOf(host,name),v=values?.[name];
+                if(w&&typeof v==="number"&&Number.isFinite(v)&&w.value!==v)rows.push({key:name,what:name,from:w.value,to:v,checked:true});
+            }
+            return rows;
+        };
+        host.obvpmRestoreApply=(values,picked)=>{
+            if(picked.has(CORE_SNAPSHOT_ROW))restoreCoreSnapshot(host,values?.[CORE_SNAPSHOT_ROW]);
+            for(const name of ["analysis_seed","editor_seed"]){
+                const w=widgetOf(host,name),v=values?.[name];
+                if(picked.has(name)&&w&&typeof v==="number"&&Number.isFinite(v))writeControl(host,w,v);
+            }
+        };
+    }
+}
+function syncCoreSnapshotBinding(host,snapshot,editor) {
+    const b=coreSnapshotBindings.get(host);
+    if(!b)return;
+    const project=coreSnapshotProject(), key=coreShotKey(editor), selection=coreLoadedSelection();
+    if(project!==b.project){
+        clearCoreSnapshot(snapshot,key!==b.editorKey&&!!selection);
+        b.project=project;b.editorKey=key;b.selection=selection;b.pending=false;return;
+    }
+    // Restore order can be Core then Editor or vice versa, within one native
+    // apply. A restored pair must agree with the resulting Shot Editor.
+    if(b.pending){
+        b.pending=false;
+        if(b.restoredPair && b.editorKey!==key)clearCoreSnapshot(snapshot,selection!==null);
+        if(selection===null && !b.restoredPair)snapshot.__directorLegacyShotFallback=false;
+        b.editorKey=key;b.selection=selection;
+        return;
+    }
+    // Old sidecars without named outer widgets can skip the custom hook.
+    // A changed saved Shot Editor is enough to revoke an unpaired raw state.
+    // A native NEXT draft may omit the Director from its generation scope.
+    // Never use the preceding clip's raw context for that draft.
+    if(b.selection && selection===null && uniqueTimeline(app.graph)?.properties?.obvpm_tl_next_sel===true){
+        clearCoreSnapshot(snapshot,false);b.editorKey=key;
+    }else if(b.editorKey!==key){clearCoreSnapshot(snapshot,selection!==null);b.editorKey=key;}
+    b.selection=selection;
+}
+function noteCoreSnapshotCapture(snapshot) {
+    const host=allDirectorGraphNodes().find(e=>e.node===snapshot)?.host;
+    const b=coreSnapshotBindings.get(host);
+    snapshot.__directorLegacyShotFallback=false;
+    if(b){b.project=coreSnapshotProject();b.editorKey=coreShotKey(corePassOneSources(host).editor);b.selection=coreLoadedSelection();b.pending=false;}
+}
+function noteCoreShotCapture(editor) {
+    for(const {node:host} of allDirectorGraphNodes()){
+        const b=coreSnapshotBindings.get(host);
+        if(!b || corePassOneSources(host).editor!==editor)continue;
+        b.project=coreSnapshotProject();b.editorKey=coreShotKey(editor);b.selection=coreLoadedSelection();b.pending=false;
+    }
+}
+
 function syncDirectorCore() {
     if (app.configuringGraph) return;
     for (const {node:host} of allDirectorGraphNodes()) {
@@ -1767,7 +1989,7 @@ function syncDirectorCore() {
             directorWidgetTip(controls.freeze, "ON: reuse captured Pass #1 analysis and context. OFF: also opens connected Shot Editor gates for fresh analysis and composition.");
             controls.status=addCoreReadout(host,"Director Status","IDLE");
             controls.passOne=addCoreReadout(host,"Pass #1 Direction","No analysis captured · run DIRECT");
-            addActionButton(host,"View Pass #1 Direction",()=>{const src=corePassOneSources(host);viewPassOneDirection(src.snapshot,src.editor);});
+            addActionButton(host,"View Pass #1 Direction",()=>{syncDirectorCore();const src=corePassOneSources(host);viewPassOneDirection(src.snapshot,src.editor);});
             addActionButton(host,"View Status",()=>{
                 syncDirectorCore();
                 viewSavedGen2Trace(host,null,"Director Status",buildCoreStatusReport(host));
@@ -1777,6 +1999,8 @@ function syncDirectorCore() {
             compactActions(host,"director_core_reset",[["Reset Director Context","reset director context","danger",true]],null,true);
             host.setDirtyCanvas?.(true,true);
         }
+        attachCoreSnapshotRestore(host,snapshot,editor);
+        syncCoreSnapshotBinding(host,snapshot,editor);
         const c=host.__directorCoreControls;
         updateReadout(host,c.analysis_seed,widgetOf(coreSeedTarget(host,generators[0]),"seed")?.value);
         updateReadout(host,c.editor_seed,widgetOf(coreSeedTarget(host,generators[1]),"seed")?.value);
@@ -1808,9 +2032,65 @@ function syncDirectorCore() {
     }
 }
 
+// The portable Bundle Prepare reads references through virtual Get/Set and
+// OBVPM Bundle constants. Those links do not appear in directorReachable.
+// Compare graph-visible source controls, not image pixels or saved shot data.
+const referenceInputIds=new WeakMap();
+let nextReferenceInputId=0;
+function referenceInputId(node){
+    if(!referenceInputIds.has(node))referenceInputIds.set(node,++nextReferenceInputId);
+    return referenceInputIds.get(node);
+}
+function directorReferenceInputSignature(prepare) {
+    const entries=allDirectorGraphNodes(), byNode=new Map(entries.map(e=>[e.node,e]));
+    const root=byNode.get(prepare);
+    if(!root)return null;
+    const seen=new Set(), pending=[prepare,...directorReachable(prepare,true)], rows=[];
+    function addProducer(n){
+        if(seen.has(n))return;
+        pending.push(n,...directorReachable(n,true).filter(x=>!seen.has(x)));
+    }
+    const is=(n,t)=>n.type===t||n.comfyClass===t;
+    while(pending.length){
+        const n=pending.shift();if(!n||seen.has(n))continue;seen.add(n);
+        const entry=byNode.get(n);if(!entry)continue;
+        if(n!==prepare){
+            // Do not track display-only selection/preview controls, and do
+            // not include any downstream analysis, prompts or job state.
+            const controls=primitiveControls(n).filter(([k])=>!['selected','vrp_preview','preview'].includes(k));
+            rows.push([referenceInputId(n),String(n.id),n.type,n.mode??null,
+                (n.inputs??[]).map(i=>[i.name,i.link??null]),controls]);
+        }else rows.push(['prepare',(n.inputs??[]).map(i=>[i.name,i.link??null])]);
+        // Ordinary wires/subgraph boundaries are already traversed above.
+        // Only expand additional virtual producers in the same graph.
+        const get=is(n,'GetNode')?widgetOf(n,'Constant')?.value:
+            (isObvpmClass(n,'Unbundle')?widgetOf(n,'get')?.value:null);
+        if(typeof get==='string'&&get.trim()){
+            for(const e of entries){
+                if(e.graph!==entry.graph||seen.has(e.node))continue;
+                const producer=e.node;
+                const set=is(producer,'SetNode')?widgetOf(producer,'Constant')?.value:
+                    (isObvpmClass(producer,'Bundle')||isObvpmClass(producer,'OverrideBundleValues')?widgetOf(producer,'set')?.value:null);
+                if(set===get)addProducer(producer);
+            }
+        }
+        // A virtual override can itself read another named bundle.
+        if(isObvpmClass(n,'OverrideBundleValues')){
+            const key=widgetOf(n,'get')?.value;
+            if(typeof key==='string'&&key.trim())for(const e of entries){
+                if(e.graph!==entry.graph||seen.has(e.node))continue;
+                if((isObvpmClass(e.node,'Bundle')||isObvpmClass(e.node,'OverrideBundleValues'))&&widgetOf(e.node,'set')?.value===key)addProducer(e.node);
+            }
+        }
+    }
+    // Stable ordering, independent of walk order. No graph writes.
+    return JSON.stringify(rows.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+}
 function attachSavedShotSources(node) {
     if(!node.__directorSavedShotSources && [node.comfyClass,node.type].some(t=>["H3DirectorContextPrepare","H3DirectorContextPrepareBundle"].includes(t)))
         node.__directorSavedShotSources=()=>directorReachable(node,false).filter(isShotStateNode);
+    if(!node.__directorReferenceInputSignature && [node.comfyClass,node.type].includes('H3DirectorContextPrepareBundle'))
+        node.__directorReferenceInputSignature=()=>directorReferenceInputSignature(node);
 }
 app.registerExtension({
     name: "obvpm-director.shot-state",
@@ -1835,6 +2115,8 @@ app.registerExtension({
             for (const {node} of allDirectorGraphNodes()) if (isShotStateNode(node)) {syncApplyButton(node);syncExecutionPlan(node);}
             for (const {node} of allDirectorGraphNodes()) {
                 attachSavedShotSources(node);
+                try { node.__directorCheckReferenceInputs?.(); }
+                catch(error) { console.warn('[OBVPM Director] Reference UI update failed',error); }
             }
             try { syncDirectorCore(); } catch (error) { console.warn("[OBVPM Director] Core UI update failed",error); }
         }, 250);
@@ -1945,6 +2227,7 @@ app.registerExtension({
                     applyWidgetValues(this, state, [
                         "snapshot_raw_analysis", "snapshot_director_context", "materialized"
                     ]);
+                    noteCoreSnapshotCapture(this);
                     console.log("[OBVPM Director] Pass #1 analysis and context materialized.");
                 } catch (e) {
                     console.warn("[OBVPM Director] could not materialize analysis snapshot", e);
@@ -2007,6 +2290,7 @@ app.registerExtension({
                     this.__directorValidatedPrompt = state.shot_h3_prompt;
                     this.__directorValidationFresh = true;
                     this.__directorCaptureRevision = (this.__directorCaptureRevision ?? 0) + 1;
+                    noteCoreShotCapture(this);
                     syncApplyButton(this);
                     handleFreshApproval(this, state, wasFrozen);
                     console.log("[OBVPM Director] Shot State materialized; Composer branch is now lazy-blocked.");

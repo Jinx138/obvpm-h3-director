@@ -6,7 +6,7 @@ OBVPM Director is a local, two-pass directing layer for **MiniMax H3 Ref2VA in C
 
 [Latest release](https://github.com/Jinx138/obvpm-h3-director/releases/latest) · [v0.7.0 video tutorial](https://youtu.be/lr9s8cKtACQ) · [Quick start](#quick-start) · [Release notes](RELEASE_NOTES.md)
 
-> **v0.7.2 — UI & Reliability Update.** A compact, OBVPM-inspired interface, entity-based reference management, and more reliable DIRECT / native Seed Hunt tracking. Existing llama.cpp, native Ollama and experimental OpenAI-compatible backends remain available. See the [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
+> **v0.7.3 — Timeline-Aware Director.** Shot-scoped analysis restore, project-scoped Direction History, restore-safe reference maps, more natural performance direction and refined dialogue validation. Manual Apply is distinguished from the Validator verdict. See the [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
 
 ## v0.7.0 — Context-Aware Directing
 
@@ -22,6 +22,7 @@ OBVPM Director is a local, two-pass directing layer for **MiniMax H3 Ref2VA in C
 - **Unified Context Prepare:** manage visual references in one place, inspect previews, assign reference roles and retention, and review automatic Picture and Subject mapping. Environment references can be treated as subjects in their own right.
 - **Native OBVPM bundles:** connect to existing timeline, reference-image and RefMod bundles instead of recreating the generation workflow inside the Director.
 - **Nonlinear directing:** Extend, Prepend and Bridge use neighbouring clip context. Narrative cut boundaries guide the action, while technical pin frames inform physical continuity. Current reference bindings take precedence over historical identities.
+- **Timeline-aware state:** native restore reloads the matching Core snapshot and Shot Editor; the Bundle Direction History follows the active OBVPM project. A stale reference map is invalidated until Context Prepare runs again.
 - **DIRECT and materialization:** run the Analyst and Composer together, freeze the analysis to iterate on composition, or freeze the approved prompt for seed hunting and manual editing. Optional Auto-Approve passes a fresh PASS or WARNING; FAIL stops automatic approval.
 - **Initial audio context:** use available OBVPM timeline audio metadata and user direction to distinguish relevant audio, export audio and cinematic music roles. The Director does not listen to audio or transcribe it.
 - **Expressive H3 prompting:** selected Flavour skills support creative staging, cinematography, lighting, micro-motion, performance and dialogue. Exact user-supplied dialogue remains authoritative.
@@ -40,7 +41,7 @@ git clone https://github.com/Jinx138/obvpm-h3-director.git
 
 Run that command from `ComfyUI/custom_nodes`. Alternatively, download the release ZIP and extract its single `h3-obvpm-director` folder there. Use only one Director installation. Restart ComfyUI and hard-refresh your browser (Ctrl+Shift+R).
 
-### Upgrade from v0.6.x or development builds
+### Upgrade from earlier releases or development builds
 
 Back up your workflows and stop ComfyUI. For a normal Git or Manager installation, update the existing package rather than installing a second copy. For a ZIP upgrade, move your existing Director folder outside `custom_nodes` before extracting the new one. If you have the old local development setup, move both `h3-prompt-composer` and `obvpm-director-refmod-dev` outside `custom_nodes`. Do not leave renamed backups inside `custom_nodes`.
 
@@ -61,7 +62,7 @@ The OBVPM workspace also requires the relevant [OBVPM](https://github.com/chanon
 | [OBVPM · native Ollama (experimental)](examples/H3-Director-Portable-OBVPM-Ollama.json) | Shared local/remote Ollama connection inside Core, independent options, optional internal VRAM Handoff and model-default sampling. |
 | [OBVPM · OpenAI-compatible (experimental)](examples/H3-Director-Portable-OBVPM-OpenAI.json) | Same OBVPM bundle architecture, with both inference passes sent to an OpenAI-compatible endpoint. See [API setup and testing status](DEV_OPENAI.md). |
 
-Download the corresponding JSON and open or copy it into your ComfyUI workflow. The llama.cpp workspaces ship with empty model paths; the Ollama and API workspaces ship without a selected model. Once the required Core connections are in place, their status displays `Model not configured` until the required model IDs are supplied. All ship with open materialization gates and Auto-Approve off. The included Quick Start notes explain how to connect the nodes. In the OBVPM workflow, keep the Recipe Prompt alone in its own `[restore]` group and retain the other intended restore group names.
+Download the corresponding JSON and open or copy it into your ComfyUI workflow. The llama.cpp workspaces ship with empty model paths; the Ollama and API workspaces ship without a selected model. Once the required Core connections are in place, their status displays `Model not configured` until the required model IDs are supplied. All ship with open materialization gates and Auto-Approve off. The included Quick Start notes explain how to connect the nodes. In the OBVPM workflow, keep Recipe Prompt alone in `Director Prompt [restore]`, keep the outer Core and Shot Editor in `Director Engine [restore]`, and retain `Director Inputs [restore]`. Enable native Sync Settings for clip restore. Existing workflows can use the same group names without rebuilding the Core.
 
 ## Quick start
 
@@ -91,6 +92,14 @@ Flavour + Direction + Timeline/Duration ─→ Request Builder
 | Either | ON | Reuse the approved Recipe with Auto-Approve on; otherwise DIRECT does not execute. |
 
 With Shot Editor materialized, edit Recipe Prompt directly and run native generation without repeating the two LLM passes. Open both gates when references, audio context or the intended scene change and a new analysis is needed. Switching Core materialized from ON to OFF also opens its connected Shot Editor gate; turning Core ON does not freeze Shot Editor. A saved status is not necessarily a freshly validated result. Additional debug or preview output nodes connected to LLM branches can cause unexpected inference; disconnect them when testing materialization.
+
+### Project History and saved shots
+
+In the Bundle Request Builder, Previous / Next, Save, Delete and Import / Export History remain available. With a valid active native project, history belongs to that project (up to 100 entries) and is saved as `.obvpm-director-history.json` next to `project.json`. Include this file in project backups. Switching clips or tracks retains the project history; switching projects loads that project's archive. Vanilla and project-less workflows use the existing workflow-local history. Legacy entries are preserved in saved workflow JSON; use Import History to explicitly merge an export or workflow into the current project. Old archives may contain multiple projects, so review them before importing.
+
+The Core restores the raw Pass 1 analysis together with its matching Director Context. Older clips without a proven raw snapshot can show the saved Composer-normalized analysis instead; use fresh DIRECT with open gates if you need to recompose from a new analysis. A changed reference source invalidates the current Prepare map until Execute Node refreshes it. The saved shot map remains historical. Merely selecting a clip does not queue analysis.
+
+The Validator permits consecutive segments of a single user quotation with the same speaker and unchanged wording/order, while still rejecting incorrect dialogue and speaker bindings. Applying a materialized shot manually records `MANUAL APPLIED` for the matching saved state. View Status retains the original validation verdict, and Auto-Approve still requires a fresh PASS or WARNING.
 
 ### llama.cpp — recommended starting profiles
 
