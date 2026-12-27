@@ -8,7 +8,7 @@ let ext,queued=0;const app={graph:{_nodes:[]},registerExtension(e){ext=e;},queue
 const env={app,api:{},console:{info(){},warn(){},log(){}},document,requestAnimationFrame:f=>f(),window:{confirm:()=>false,alert(){}}};vm.createContext(env);
 const source=n=>fs.readFileSync(path.join(root,'web',n),'utf8').replace(/^import .* from .*;\s*$/gm,'').replace(/^export const /gm,'const ');
 vm.runInContext('var directorUI=(()=>{'+source('director_ui.js')+';return directorUI;})()',env);
-vm.runInContext(source('director_state.js'),env);
+vm.runInContext(source('director_state.js').replaceAll('import.meta.url', '"http://localhost/extensions/h3-obvpm-director/director_state.js"'),env);
 const run=s=>vm.runInContext(s,env);
 function mock(n,g){n.graph=g;n.widgets=Object.entries(n.widgets_values_named||{}).map(([name,value])=>({name,value,options:{}}));n.size=n.size||[400,300];n.addWidget=function(type,name,value,callback,options){const w={type,name,value,callback,options};this.widgets.push(w);return w;};n.addDOMWidget=function(name,type,element,options){const w={name,type,element,options};this.widgets.push(w);return w;};n.setDirtyCanvas=()=>{};n.onResize=()=>{};return n;}
 function graph(doc){const g={_nodes:doc.nodes,links:{},change(){},setDirtyCanvas(){}};for(const l of doc.links)g.links[Array.isArray(l)?l[0]:l.id]=l;g.getNodeById=id=>g._nodes.find(n=>String(n.id)===String(id));for(const n of g._nodes)mock(n,g);return g;}

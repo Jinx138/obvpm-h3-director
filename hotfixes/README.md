@@ -1,5 +1,7 @@
 # Temporary OBVPM Timeline partial-execution hotfix
 
+> **v0.7.4 and newer:** The Director now isolates Phase A via the native raw transport where available (verified with Timeline 0.7.0/0.7.1). Do not apply this historical patch to those releases. It remains relevant only to affected older Timeline builds without the native route.
+
 This is an optional compatibility workaround for OBVPM Timeline's queue handling when using the Director's DIRECT button or native single-node execution. Chanon has approved the fix, but it has not yet been integrated into the official OBVPM release (as of December 12, 2026).
 
 ## Symptoms

@@ -39,7 +39,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -207,7 +207,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -436,7 +436,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
       },
       "widgets_values": [
@@ -525,7 +525,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -623,7 +623,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextPrepareBundle"
       },
       "widgets_values": [
@@ -1185,7 +1185,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1289,7 +1289,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1363,7 +1363,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -1407,7 +1407,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [
@@ -2529,7 +2529,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorVRAMHandoff"
             },
             "widgets_values": [
@@ -2558,10 +2558,10 @@
             "title": "Ollama · Quick setup",
             "properties": {},
             "widgets_values": [
-              "## Native Ollama · Quick setup\n\nExperimental v0.7.3 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "## Native Ollama · Quick setup\n\nExperimental v0.7.4 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             ],
             "widgets_values_named": {
-              "text": "## Native Ollama · Quick setup\n\nExperimental v0.7.3 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "text": "## Native Ollama · Quick setup\n\nExperimental v0.7.4 · Requires [craftingmod/ComfyUI-llama-multimodal](https://github.com/craftingmod/ComfyUI-llama-multimodal) with the native Ollama ImageList nodes.\n\n1. Start Ollama. In shared Connectivity, fetch/select a vision-capable model or enter its exact name. Both passes share URL and model. Default: `http://127.0.0.1:11434`. If Fetch is missing, check the dependency's frontend build.\n2. Each pass has independent Options. Only `num_ctx` (49152) and `seed` (42) are included by default. Adjust context size to available memory and model limits. Ignore leaves sampling and output limits to Ollama/model defaults; enable `num_predict` if an explicit output cap is needed. Keep seed included for Core seed controls.\n3. Pass #1 receives the ordered image list in one request. `format_json` is blank by default; optionally enter `json` for the Analyst if the model struggles with JSON syntax. Pass #2 is text-only; leave format blank. Thinking is off. Both passes have a 240-second timeout (increase if CPU offloading requires more time).\n4. Local shared GPU: VRAM Handoff unloads ComfyUI-managed models before Pass #1. Disable it for remote servers or separate GPUs. Pass #1 keeps the model resident for 5 minutes; Pass #2 requests unload after response. Disable unload if a dedicated server should keep its model loaded.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             },
             "color": "#283944",
             "bgcolor": "#19282f"

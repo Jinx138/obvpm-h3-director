@@ -6,7 +6,7 @@ OBVPM Director is a local, two-pass directing layer for **MiniMax H3 Ref2VA in C
 
 [Latest release](https://github.com/Jinx138/obvpm-h3-director/releases/latest) · [v0.7.0 video tutorial](https://youtu.be/lr9s8cKtACQ) · [Quick start](#quick-start) · [Release notes](RELEASE_NOTES.md)
 
-> **v0.7.3 — Timeline-Aware Director.** Shot-scoped analysis restore, project-scoped Direction History, restore-safe reference maps, more natural performance direction and refined dialogue validation. Manual Apply is distinguished from the Validator verdict. See the [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
+> **v0.7.4 — Compatibility & Reliability.** OBVPM 0.7.x DIRECT queue compatibility, ComfyUI 0.50.0 materialization fallback, and more natural speaker attribution. Existing workspace wiring is unchanged. See [release notes](RELEASE_NOTES.md) and [verification status](TEST_REPORT.md).
 
 ## v0.7.0 — Context-Aware Directing
 

@@ -99,6 +99,101 @@ def _reference_checks(text, required_picture_bindings):
     return problems
 
 
+# Director compatibility: resolve a late speaker marker in a bounded local
+# actor clause, not from the last Subject mention in the whole event lead.
+# This is intentionally a small grammar, not unrestricted coreference.
+_SPEECH_LOCAL_BOUNDARY = re.compile(r"[.!?;]\s+|\[Shot\s+\d+\]\s*", re.I)
+_SPEECH_TIME_PREFIX = re.compile(
+    r"^(?:(?:at|around|by|after|before)\s+\d+(?::\d+)?(?:\.\d+)?"
+    r"\s*(?:seconds?|secs?|s)?\s*,\s*|"
+    r"(?:then|finally|next|meanwhile|subsequently|moments later)\s*,?\s+)", re.I)
+_SPEECH_OBJECT_PREP = re.compile(
+    r"\b(?:to|toward|towards|at|with|for|of|about|from|beside|behind|near|"
+    r"next\s+to|alongside|on|over|under|into|across|against|around|past)\s*$", re.I)
+# Only unambiguous self-directed staging predicates. Expand from regression
+# examples rather than inferring the speaker from arbitrary narrative prose.
+_SPEECH_STAGE_START = re.compile(
+    r"^(?:(?:slowly|slightly|gently|softly|quietly|briefly|warmly|calmly|"
+    r"suddenly|subtly|carefully|playfully|tenderly|deliberately)\s+)*"
+    r"(?:turns?|turned|looks?|looked|glances?|glanced|gazes?|gazed|"
+    r"smiles?|smiled|grins?|grinned|nods?|nodded|leans?|leaned|"
+    r"shifts?|shifted|sits?|sat|stands?|stood|opens?|opened|closes?|closed|"
+    r"raises?|raised|lifts?|lifted|lowers?|lowered|takes?|took|"
+    r"breathes?|breathed|inhales?|inhaled|exhales?|exhaled|"
+    r"pauses?|paused|sighs?|sighed|laughs?|laughed|giggles?|giggled|"
+    r"tilts?|tilted|blinks?|blinked|relaxes?|relaxed|settles?|settled|"
+    r"gestures?|gestured|waves?|waved|reaches?|reached|steps?|stepped|"
+    r"walks?|walked|moves?|moved|holds?|held|touches?|touched|"
+    r"hugs?|hugged|embraces?|embraced|pats?|patted)\b", re.I)
+_SPEECH_DIRECT_OBJECT = re.compile(
+    r"\b(?:touches?|touched|hugs?|hugged|embraces?|embraced|pats?|patted)\s*$", re.I)
+_SPEECH_STAGE_END = re.compile(r"(?:\b(?:and(?:\s+then)?|then)|,)\s*$", re.I)
+_SPEECH_SUBORDINATE = re.compile(
+    r"\b(?:who|whom|whose|which|while|when|where|because|unless|until|"
+    r"although|whereas|if|that|as|before|after)\b|"
+    r"\b(?:and|but|then)\s+(?:he|she|they|we|you|someone|another|the\s+(?:other|latter|former))\b", re.I)
+_SPEECH_ADVERBS = re.compile(
+    r"(?:\s*(?:softly|quietly|gently|warmly|calmly|firmly|slowly|hesitantly|"
+    r"nervously|aloud|suddenly|clearly|loudly|tenderly|breathlessly|"
+    r"playfully|cheerfully|sadly|angrily|sarcastically|briefly|finally)\s*)+", re.I)
+
+
+def _grounded_dialogue_subject(lead, marker):
+    """Return (grounded actor, explicit-adjacent actor), or (None, None).
+
+    Never consult expected_speech to decide who actually speaks. Canonical
+    adjacent markers retain their previous meaning; the late-marker path
+    requires a local subject-led stage clause and an immediate vocal cue.
+    The stricter explicit marker requirement for split quotations is unchanged.
+    """
+    from .vocal_cues import VOCAL_CUE
+    before = lead[:marker.start()]
+    local = _SPEECH_LOCAL_BOUNDARY.split(before)[-1].strip()
+    adjacent = re.search(r"<Subject\s+(\d+)>\s*$", local)
+    if adjacent:
+        # An object of a preposition immediately before a marker is not a
+        # safe grammatical actor. A repeated explicit subject after a new
+        # sentence remains valid.
+        if _SPEECH_OBJECT_PREP.search(local[:adjacent.start()]):
+            return None, None
+        source = int(adjacent.group(1))
+        return source, source
+    # A late marker must introduce the actual vocal action, not refer back
+    # to an earlier speaker mentioned in unrelated prose.
+    after = lead[marker.end():].lstrip()
+    cue = VOCAL_CUE.search(after)
+    if not cue or (cue.start() and not _SPEECH_ADVERBS.fullmatch(after[:cue.start()])):
+        return None, None
+    while True:
+        prefix = _SPEECH_TIME_PREFIX.match(local)
+        if not prefix:
+            break
+        local = local[prefix.end():].lstrip()
+    actor = SUBJECT_RE.match(local)
+    if not actor:
+        return None, None
+    source = int(actor.group(1))
+    staging = local[actor.end():].strip()
+    if _SPEECH_ADVERBS.fullmatch(staging):
+        return source, None
+    if not (_SPEECH_STAGE_START.match(staging) and _SPEECH_STAGE_END.search(staging)):
+        return None, None
+    if _SPEECH_SUBORDINATE.search(staging):
+        return None, None
+    # An intermediate coordinated clause must retain the actor. Do not
+    # silently accept e.g. "and Jessica smiles and (S1) says".
+    for conjunction in re.finditer(r"\b(?:and|but)\b", staging, re.I):
+        remainder = staging[conjunction.end():].strip()
+        if remainder and remainder.casefold() != "then" and not _SPEECH_STAGE_START.match(remainder):
+            return None, None
+    # Any further Subject must be an object, not a new or coordinated actor.
+    for mention in SUBJECT_RE.finditer(staging):
+        prefix = staging[:mention.start()]
+        if not (_SPEECH_OBJECT_PREP.search(prefix) or _SPEECH_DIRECT_OBJECT.search(prefix)):
+            return None, None
+    return source, None
+
+
 def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
     problems = []
     detail = _section_body(text, "detailed_description")
@@ -132,18 +227,9 @@ def _speech_checks(text, expected_speech=None, speaker_subject_map=None):
             speaker_id = int(mark.group(1))
             if speaker_id not in first_seen_ids:
                 first_seen_ids.append(speaker_id)
-            # Only make a Source->ID assertion when the source label is explicit
-            # in the immediate clause preceding the speaker marker.
-            preceding_subjects = list(SUBJECT_RE.finditer(lead[:mark.start()]))
-            # Canonical explicit attribution is <Subject N> (Sx); when the
-            # marker is adjacent, this is a reliable user-speaker binding.
-            adjacent = re.search(r"<Subject\s+(\d+)>\s*$", lead[:mark.start()])
-            if adjacent:
-                event_subject = explicit_subject = int(adjacent.group(1))
-            elif len(preceding_subjects) == 1:
-                event_subject = int(preceding_subjects[0].group(1))
-            if preceding_subjects:
-                source = int(preceding_subjects[-1].group(1))
+            event_subject, explicit_subject = _grounded_dialogue_subject(lead, mark)
+            if event_subject is not None:
+                source = event_subject
                 previous = source_to_speaker.setdefault(source, speaker_id)
                 if previous != speaker_id:
                     problems.append(

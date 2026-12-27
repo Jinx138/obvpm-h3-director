@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const dev=path.resolve(__dirname,'..'), director=process.argv[2]||dev;
-function load(file){let extension;const env={app:{registerExtension(e){extension=e;}},api:{},console};vm.createContext(env);vm.runInContext(fs.readFileSync(file,'utf8').replace(/^import .* from .*;\s*$/gm,''),env);return{env,extension};}
+function load(file){let extension;const env={app:{registerExtension(e){extension=e;}},api:{},console};vm.createContext(env);vm.runInContext(fs.readFileSync(file,'utf8').replace(/^import .* from .*;\s*$/gm,'').replaceAll('import.meta.url', '"http://localhost/extensions/h3-obvpm-director/director_state.js"'),env);return{env,extension};}
 const state=load(path.join(director,'web/director_state.js'));
 const prep=load(path.join(dev,'web/context_prepare.js'));
 for(const [e,type,key,label] of [[state.extension,'H3DirectorContextRequestBuilderBundle','timeline_bundle','h3_timeline_outputs'],[prep.extension,'H3DirectorContextPrepareBundle','ref_images_bundle','h3_ref_images'],[prep.extension,'H3DirectorContextPrepare','ref_images_bundle','h3_ref_images']]){

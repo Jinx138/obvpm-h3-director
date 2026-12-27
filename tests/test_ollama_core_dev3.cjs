@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(__dirname,'..');
 const app={graph:{_nodes:[]},registerExtension(){}};
 const env={app,api:{},console};vm.createContext(env);
-vm.runInContext(fs.readFileSync(path.join(root,'web/director_state.js'),'utf8').replace(/^import .* from .*;\s*$/gm,''),env);
+vm.runInContext(fs.readFileSync(path.join(root,'web/director_state.js'),'utf8').replace(/^import .* from .*;\s*$/gm,'').replaceAll('import.meta.url', '"http://localhost/extensions/h3-obvpm-director/director_state.js"'),env);
 function graph(doc){
   const g={_nodes:doc.nodes,links:{}};
   for(const l of doc.links)g.links[Array.isArray(l)?l[0]:l.id]=l;

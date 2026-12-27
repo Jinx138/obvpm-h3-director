@@ -104,7 +104,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -315,7 +315,7 @@
         }
       ],
       "properties": {
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextPrepareBundle",
         "cnr_id": "h3-obvpm-director"
       },
@@ -443,7 +443,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextRequestBuilderBundle"
       },
       "widgets_values": [
@@ -741,7 +741,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -815,7 +815,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -1236,7 +1236,7 @@
             "title": "[OpenAI-compatible] Generate #1 · Vision",
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorOpenAIGenerate"
             },
             "widgets_values": [
@@ -1343,7 +1343,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1492,7 +1492,7 @@
             "title": "[OpenAI-compatible] Generate #2 · Composition",
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorOpenAIGenerate"
             },
             "widgets_values": [
@@ -1606,7 +1606,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1680,7 +1680,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -1724,7 +1724,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [
@@ -1757,10 +1757,10 @@
             "title": "OpenAI-compatible · Quick setup",
             "properties": {},
             "widgets_values": [
-              "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.3 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.4 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             ],
             "widgets_values_named": {
-              "text": "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.3 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
+              "text": "## OpenAI-compatible · Quick setup\n\nExperimental v0.7.4 · adapted from [lludlow's PR #3](https://github.com/Jinx138/obvpm-h3-director/pull/3). The maintainer has no official OpenAI API access; live OpenAI service compatibility is unverified. Community feedback is welcome.\n\n1. Start a trusted Chat Completions-compatible server, or use an authenticated provider. Default `http://localhost:1234/v1` (LM Studio); Ollama: `http://localhost:11434/v1`.\n2. In BOTH Generate nodes set `base_url` and exact `model` ID. #1 needs image input; #2 is text-only. Configure context on the server. An empty model ID reports **Model not configured**.\n3. Set output limits and sampling as appropriate for the model. Seed -1 omits the seed; reasoning and other options vary by provider. Both timeouts are 240 seconds.\n4. Local unauthenticated server: leave `api_key_env` blank. For authenticated endpoints use a dedicated environment variable and its companion `_ORIGIN`, set before ComfyUI starts. Never paste the API key into the workflow. See [API setup](https://github.com/Jinx138/obvpm-h3-director/blob/main/DEV_OPENAI.md) for a proposed official OpenAI configuration.\n5. Manage external server residency yourself if sharing a GPU. This Core has no local cleanup node. Both prompts and the Analyst images are sent to the configured endpoint. Use trusted servers and neutral, non-private test images. API usage may incur charges.\n\nUse DIRECT, not global Queue. Open both materialization gates for fresh analysis. Do not attach independent diagnostic output nodes to the generators during native rendering.\n"
             },
             "color": "#283944",
             "bgcolor": "#19282f"

@@ -1,3 +1,28 @@
+# H3 OBVPM Director v0.7.4 — Compatibility & Reliability
+
+A maintenance release for the new OBVPM generation and ComfyUI frontend. Existing workflows and Director node interfaces are retained.
+
+## Compatibility
+
+- **OBVPM Timeline 0.7.0 / 0.7.1:** DIRECT's analysis/composition phase uses the Timeline's single-job raw transport where available. It retains the exact Shot Editor partial-execution target and duplicate/frozen submission guards. Native generation and Seed Hunt still follow the normal OBVPM queue path. Older installations without that transport retain the guarded legacy path; no new mandatory dependency is introduced.
+- **ComfyUI 0.50.0:** DIRECT can recover missing frontend materialization from the successful job's correlated Analysis Snapshot and Shot State payloads, including nested execution IDs. Incomplete payloads or changed nodes/widgets are not accepted. The existing native callbacks remain supported.
+- **Natural dialogue attribution:** recognize clear subject-led staging before a speaker marker, including references to the listener. Use the actual grounded speaker for stable S1/S2 mappings instead of the last mentioned Subject. Preserve exact dialogue wording, first-vocal-event numbering, ambiguity checks and the stricter rules for split quotations. No new Composer instructions or automatic rewriting of dialogue.
+- **Native H3 Prompt integration:** OBVPM Core 0.3.1 / Timeline 0.7.1 (020) now support a connected Recipe Prompt with the native read-only viewer, subject/picture labels and the Recipe resolver. Thanks to Chanon for upstream integration. No separate Director prompt-editor patch is required with these versions. OBVPM Core 0.3.0 may still need the earlier upstream compatibility patch if using the new native H3 Prompt node; direct Recipe wiring remains an option.
+
+## Updating
+
+Stop ComfyUI, back up your workflows and update the existing Director installation (keep only one copy). Restart ComfyUI and hard-refresh your browser. The four portable examples retain their existing graph wiring; no 019/020 workflow migration is required. The Director no longer needs the separate local queue, materialization or speaker-attribution installers included in the development process. If you have local patched files in a Git checkout, preserve them outside the checkout before updating or use a clean release ZIP. Do not copy backup files into the new installation.
+
+Native optional features such as Spark Attention have their own ComfyUI minimum versions. This release does not make Spark or ComfyUI 0.50.0 mandatory for the Director. Leave optional prompt-based Picture filtering off with DIRECT until its interaction with Recipe transformations and restore has been verified.
+
+## Verification
+
+The maintainer successfully exercised the three local hotfixes in real workflows: native prompt display and Recipe metadata, generation, clip restore, upscale under 020, DIRECT on ComfyUI 0.50.0, Extend and repeated speaker changes. The consolidated release adds a guarded legacy transport fallback and portable module lookup; these are covered by isolated tests, not certified on every browser/backend combination. See TEST_REPORT.md for automated results and remaining scope. No supporter-only OBVPM source files, private workflows, prompts or models are distributed.
+
+Thanks to Chanon for OBVPM and to the community for testing.
+
+---
+
 # H3 OBVPM Director v0.7.3 — Timeline-Aware Director
 
 This update is about directing nonlinearly: return to an earlier scene, switch tracks or projects, and continue working with the right shot context rather than the last edited shot. It also improves performance direction and dialogue validation without taking creative control away from the user.

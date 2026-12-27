@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.4 — Compatibility & Reliability
+
+- Isolate DIRECT phase A from OBVPM Timeline Run/Hunt interception with the raw single-job queue transport when available; retain targeted-submission safeguards and diagnostic details. Phase B and the Vanilla path remain native/unchanged.
+- Reconcile missing frontend gate materialization from complete, job-correlated Shot State and Analysis Snapshot captures after successful DIRECT execution. Preserve native callback behavior and reject incomplete or changed states.
+- Resolve unambiguous late speaker markers in local staging clauses and use that actor for stable speaker-ID checks. Keep dialogue wording, ordering and strict split-quotation validation unchanged.
+- Document native H3 Prompt/Recipe support in OBVPM Core 0.3.1 / Timeline 0.7.1. No native source patch, required workflow migration, node/interface change or additional LLM instructions.
+
 ## v0.7.3 — Timeline-Aware Director
 
 - Preserve actor-specific performance timing and causal responses through Analyst and Composer. Remove unnecessary general rhythmic wording and ground audio timing in the intended action; deliberate coordination remains available.

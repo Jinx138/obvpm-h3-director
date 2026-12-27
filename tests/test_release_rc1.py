@@ -44,7 +44,7 @@ class Release(unittest.TestCase):
      if version is not None:
       self.assertRegex(version,r'^(?:unknown|[0-9a-f]{40}|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$')
      if n['type'].startswith('H3Director'):
-      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.3')
+      self.assertIn(n['type'],pkg.NODE_CLASS_MAPPINGS);self.assertEqual(n['properties']['ver'],'0.7.4')
      w=n.get('widgets_values_named',{})
      if n['type'] in ('H3DirectorAnalysisSnapshot','H3DirectorShotState'):self.assertIs(w['materialized'],False)
      if n['type']=='H3DirectorShotState':self.assertFalse(n['properties'].get('director_auto_approve_v1',False))

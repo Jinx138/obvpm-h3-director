@@ -6,6 +6,28 @@ import { directorUI } from "./director_ui.js";
 // H3-DIRECTOR-OBVPM-COMPAT-DEV13. Frontend only. Native queue/hunting unchanged.
 // A native full queue serializes the Recipe literal before execution. Prepare
 // the prompt in a targeted job, await its exact success, then queue normally.
+// Optional OBVPM 0.7.x single-job transport; never require OBVPM in Vanilla.
+async function directorTimelineRawQueue() {
+    const beforeAppQueue=app.queuePrompt, beforeApiQueue=api.queuePrompt;
+    const standard=new URL("../comfyui-obvpm-timeline/h3_tl_queue.js", import.meta.url).href;
+    const loaded=(globalThis.performance?.getEntriesByType?.("resource") ?? [])
+        .map(e=>e.name).filter(url=>{
+            try {
+                const candidate=new URL(url);
+                return candidate.origin===new URL(standard).origin &&
+                    /\/extensions\/[^/]+\/h3_tl_queue\.js$/.test(candidate.pathname);
+            } catch (_) {return false;}
+        });
+    const candidates=[...new Set(loaded)];
+    if(candidates.length>1) throw new Error("Multiple Timeline queue modules; keep one OBVPM Timeline installation");
+    let timelineQueue=null;
+    try {timelineQueue=await import(candidates[0]??standard);}
+    catch (error) {console.warn("[OBVPM Director] Raw Timeline transport unavailable; using guarded legacy queue",error);}
+    if(app.queuePrompt!==beforeAppQueue || api.queuePrompt!==beforeApiQueue)
+        throw new Error("Timeline queue module was not already loaded; reload before retrying");
+    return typeof timelineQueue?.tlQueuePromptRaw==="function" ? timelineQueue.tlQueuePromptRaw : null;
+}
+
 const AUTO_APPROVE_KEY = "director_auto_approve_v1";
 let directorOneRun = null;
 
@@ -286,27 +308,155 @@ function monitorDirectorJobs(ids, terminal, notify) {
     return {check,close(){closed=true;clearTimeout(timer);missingSince.clear();}};
 }
 
+// Director v050 correlated materialization fallback.
+// Derive execution IDs from the exact node objects, including subgraph paths.
+function directorExecutionId(root, wanted) {
+    const found=[], ancestors=new Set();
+    function walk(graph, prefix) {
+        if(!graph || ancestors.has(graph)) return;
+        ancestors.add(graph);
+        for(const node of graphNodes(graph)) {
+            const id=prefix+String(node.id);
+            if(node===wanted) found.push(id);
+            if(node.subgraph) walk(node.subgraph,id+":");
+        }
+        ancestors.delete(graph);
+    }
+    walk(root,"");
+    return found.length===1 ? found[0] : null;
+}
+const DIRECT_SNAPSHOT_FIELDS=["snapshot_raw_analysis","snapshot_director_context","materialized"];
+const DIRECT_SHOT_FIELDS=["shot_direction","shot_h3_prompt","shot_analysis","shot_gen2_thinking","shot_gen2_raw_json","shot_validation","materialized"];
+function directorCapturePayload(raw,fields) {
+    try {
+        const v=Array.isArray(raw)?raw[0]:raw;
+        const s=typeof v==="string"?JSON.parse(v):v;
+        if(!s || typeof s!=="object" || s.materialized!==true ||
+            !fields.every(k=>k==="materialized" || typeof s[k]==="string")) return null;
+        return s;
+    } catch(_) {return null;}
+}
+function directorFieldValues(node,fields) {
+    return fields.map(k=>widgetOf(node,k)?.value);
+}
+function directorFieldsMatch(node,state,fields) {
+    return fields.every(k=>widgetOf(node,k) && widgetOf(node,k).value===state[k]);
+}
+function directorFieldsUnchanged(node,fields,initial) {
+    return fields.every((k,i)=>widgetOf(node,k) && widgetOf(node,k).value===initial[i]);
+}
+function directorApplySnapshotCapture(node,state) {
+    applyWidgetValues(node,state,DIRECT_SNAPSHOT_FIELDS);
+    noteCoreSnapshotCapture(node);
+    console.log("[OBVPM Director] Pass #1 analysis and context materialized.");
+}
+function directorApplyShotCapture(node,state) {
+    node.properties=node.properties||{};
+    if(state?.schema) node.properties.director_state_schema=state.schema;
+    if(state?.schema_version!==undefined) node.properties.director_state_schema_version=state.schema_version;
+    const wasFrozen=isFrozen(node);
+    applyWidgetValues(node,state,DIRECT_SHOT_FIELDS);
+    applyShotStateWidgetLayout(node);
+    node.__directorValidatedPrompt=state.shot_h3_prompt;
+    node.__directorValidationFresh=true;
+    node.__directorCaptureRevision=(node.__directorCaptureRevision??0)+1;
+    noteCoreShotCapture(node);
+    syncApplyButton(node);
+    handleFreshApproval(node,state,wasFrozen);
+    console.log("[OBVPM Director] Shot State materialized; Composer branch is now lazy-blocked.");
+}
+function directorReconcileCaptures(tx, info, shot, snapshotState) {
+    const {editor,graph,snapshot}=tx;
+    if(!topLevelEditor(editor,graph) ||
+        directorExecutionId(graph,editor)!==info.editorId ||
+        directorExecutionId(graph,snapshot)!==info.snapshotId ||
+        !directorReachable(editor,true).includes(snapshot) ||
+        autoApproveEnabled(editor)!==info.approve ||
+        (tx.signature&&!contextStillMatches(tx)))
+        throw new Error("Director capture refused: graph or controls changed");
+    if(!shot?.shot_h3_prompt?.trim()) throw new Error("Director capture refused: empty Shot State");
+    let restoreSnapshot=false, restoreShot=false;
+    if(info.snapshotFrozen) {
+        if(!isFrozen(snapshot)||!snapshotComplete(snapshot)||
+            !directorFieldsUnchanged(snapshot,DIRECT_SNAPSHOT_FIELDS,info.snapshotBefore))
+            throw new Error("Director capture refused: frozen Snapshot changed");
+    } else {
+        if(!snapshotState?.snapshot_raw_analysis?.trim() || !snapshotState?.snapshot_director_context?.trim())
+            throw new Error("Director capture refused: no complete correlated Snapshot payload");
+        if(isFrozen(snapshot)) {
+            if(!directorFieldsMatch(snapshot,snapshotState,DIRECT_SNAPSHOT_FIELDS))
+                throw new Error("Director capture refused: Snapshot differs from this job");
+        } else {
+            if(!directorFieldsUnchanged(snapshot,DIRECT_SNAPSHOT_FIELDS,info.snapshotBefore))
+                throw new Error("Director capture refused: Snapshot widgets changed");
+            restoreSnapshot=true;
+        }
+    }
+    if(isFrozen(editor)) {
+        if(!directorFieldsMatch(editor,shot,DIRECT_SHOT_FIELDS))
+            throw new Error("Director capture refused: Shot State differs from this job");
+    } else {
+        if(!directorFieldsUnchanged(editor,DIRECT_SHOT_FIELDS,info.shotBefore))
+            throw new Error("Director capture refused: Shot State widgets changed");
+        restoreShot=true;
+    }
+    // Validate both states before committing either. Never synthesize a gate.
+    if(restoreSnapshot) directorApplySnapshotCapture(snapshot,snapshotState);
+    if(restoreShot) directorApplyShotCapture(editor,shot);
+    if(restoreSnapshot||restoreShot) console.info("[OBVPM Director] DIRECT correlated capture fallback",{
+        snapshot:restoreSnapshot, shot:restoreShot, snapshotId:info.snapshotId, editorId:info.editorId
+    });
+    if(!isFrozen(snapshot)||!isFrozen(editor)) throw new Error("Director capture fallback did not materialize both gates");
+}
+
 async function runTargetedDirector(tx) {
     const {editor}=tx;
+    const info={editorId:directorExecutionId(tx.graph,editor),
+        snapshotId:directorExecutionId(tx.graph,tx.snapshot),
+        snapshotFrozen:isFrozen(tx.snapshot), approve:autoApproveEnabled(editor),
+        snapshotBefore:directorFieldValues(tx.snapshot,DIRECT_SNAPSHOT_FIELDS),
+        shotBefore:directorFieldValues(editor,DIRECT_SHOT_FIELDS)};
+    if(info.editorId!==String(editor.id)||!info.snapshotId)
+        throw new Error("Director capture refused: ambiguous execution IDs");
     // Capture the real prompt_id at the v1.59.6 API boundary. Do not infer it
     // from a generic 'executed' event or a queue count. Reject any attempt to
     // submit phase A without its single Shot Editor partial-execution target.
     if (typeof api.queuePrompt!=="function" || typeof api.addEventListener!=="function" ||
         typeof api.removeEventListener!=="function") throw new Error("Targeted queue API unavailable");
+    // Director 019 Phase A raw queue adapter: the Timeline supplies context,
+    // but this is not a timeline generation / hunt / regenerate request.
+    // The verified 0.7.0 queue module exposes its single-job transport.
+    let rawQueue=null, targetData=null;
+    if(tx.mode==="obvpm") {
+        rawQueue=await directorTimelineRawQueue();
+        if(rawQueue) targetData=await app.graphToPrompt(tx.graph,{obvpmTargets:[String(editor.id)]});
+        if(!await queueIsIdle()) throw new Error("Queue changed before Director-only submission");
+        if(!topLevelEditor(editor,tx.graph)||isFrozen(editor)||
+            (tx.signature&&!contextStillMatches(tx)))
+            throw new Error("Graph or controls changed before Director-only submission");
+        console.debug("[OBVPM Director] 019 Phase A: single targeted job",String(editor.id));
+    }
     const original=api.queuePrompt;
     const captures=new Map(), terminal=new Map(), analysisCaptured=new Set();
+    const snapshotCaptures=new Map();
     let promptId=null, submitted=false, doneResolve;
     const done=new Promise(resolve=>{doneResolve=resolve;});
     const notify=()=>{if(promptId && terminal.has(promptId)) doneResolve(terminal.get(promptId));};
     const onCapture=e=>{
         const d=e.detail;
         if (!d?.prompt_id || (promptId && String(d.prompt_id)!==promptId)) return;
-        if(d.output?.director_analysis_snapshot) {
-            analysisCaptured.add(String(d.prompt_id));
-            if(promptId===String(d.prompt_id))oneRunStatus(editor,"Running · Pass #2");
+        if(String(d.node)===info.snapshotId && d.output?.director_analysis_snapshot) {
+            const snapshotState=directorCapturePayload(d.output.director_analysis_snapshot,DIRECT_SNAPSHOT_FIELDS);
+            if(snapshotState) {
+                snapshotCaptures.set(String(d.prompt_id),snapshotState);
+                analysisCaptured.add(String(d.prompt_id));
+                if(promptId===String(d.prompt_id))oneRunStatus(editor,"Running · Pass #2");
+            }
         }
-        const state=capturedShot(d,editor.id);
-        if(state) captures.set(String(d.prompt_id),state);
+        if(String(d.node)===info.editorId) {
+            const state=directorCapturePayload(d.output?.director_shot_state,DIRECT_SHOT_FIELDS);
+            if(state) captures.set(String(d.prompt_id),state);
+        }
     };
     const onTerminal=e=>{
         const d=e.detail;
@@ -322,6 +472,13 @@ async function runTargetedDirector(tx) {
         const target=data?.output?.[String(editor.id)];
         if (submitted || !Array.isArray(ids) || ids.length!==1 || String(ids[0])!==String(editor.id) ||
             target?.class_type!=="H3DirectorShotState" || target?.inputs?.materialized!==false) {
+            console.warn("[OBVPM Director] Phase A guard refused",{
+                route:rawQueue?"timeline-raw":"app", submitted,
+                expectedTarget:String(editor.id),
+                actualTargets:Array.isArray(ids)?ids.map(String):null,
+                targetClass:target?.class_type??null,
+                materialized:target?.inputs?.materialized??null
+            });
             throw new Error("Director phase refused a non-targeted, duplicate or frozen submission");
         }
         submitted=true;
@@ -332,7 +489,13 @@ async function runTargetedDirector(tx) {
     try {
         api.queuePrompt=guard;
         let queued;
-        try {queued=await app.queuePrompt(0,1,{queueNodeIds:[String(editor.id)]});}
+        try {
+            // No app.queuePrompt Timeline/Hunt interception for phase A.
+            // Raw uses the current api.queuePrompt, so the existing guard
+            // and other API wrappers still see exactly one targeted job.
+            if(rawQueue) queued=await rawQueue(0,targetData,{partialExecutionTargets:[String(editor.id)]});
+            else queued=await app.queuePrompt(0,1,{queueNodeIds:[String(editor.id)]});
+        }
         finally {if(api.queuePrompt===guard)api.queuePrompt=original;}
         if(queued===false || !submitted || !promptId) throw new Error("Director-only queue was not confirmed");
         monitor=monitorDirectorJobs(new Set([promptId]),terminal,notify);
@@ -343,6 +506,8 @@ async function runTargetedDirector(tx) {
         }
         const state=captures.get(promptId);
         if(!state) throw new Error("No fresh Shot Editor capture for this Director job");
+        if(!isFrozen(tx.snapshot)||!isFrozen(editor))
+            directorReconcileCaptures(tx,info,state,snapshotCaptures.get(promptId));
         return state;
     } finally {
         if(api.queuePrompt===guard)api.queuePrompt=original;
@@ -456,7 +621,7 @@ async function runDirectorAndHunt(editor) {
     if(approve&&!recipe){oneRunStatus(editor,"Stopped · Auto-Approve requires one top-level Recipe Prompt");return false;}
     if(approve&&mode==="ambiguous"){oneRunStatus(editor,"Stopped · multiple or nested OBVPM Timelines");return false;}
     const snapshot=snapshots[0];
-    const tx={editor,graph,recipe,timeline,mode,allowOpenSnapshot:originallyFrozen&&!isFrozen(snapshot),
+    const tx={editor,graph,snapshot,recipe,timeline,mode,allowOpenSnapshot:originallyFrozen&&!isFrozen(snapshot),
         signature:approve?generationSignature(graph,timeline):null,recipeBefore:widgetOf(recipe,"prompt_text")?.value};
     directorOneRun=tx;editor.__directorQueuePending=true;
     let startedDirector=false,committed=false;
@@ -2224,11 +2389,7 @@ app.registerExtension({
                         ?? message?.director_analysis_snapshot;
                     if (!raw) return;
                     const state = typeof raw === "string" ? JSON.parse(raw) : raw;
-                    applyWidgetValues(this, state, [
-                        "snapshot_raw_analysis", "snapshot_director_context", "materialized"
-                    ]);
-                    noteCoreSnapshotCapture(this);
-                    console.log("[OBVPM Director] Pass #1 analysis and context materialized.");
+                    directorApplySnapshotCapture(this,state);
                 } catch (e) {
                     console.warn("[OBVPM Director] could not materialize analysis snapshot", e);
                 }
@@ -2276,24 +2437,7 @@ app.registerExtension({
                     const raw = message?.director_shot_state?.[0] ?? message?.director_shot_state;
                     if (!raw) return;
                     const state = typeof raw === "string" ? JSON.parse(raw) : raw;
-                    this.properties = this.properties || {};
-                    if (state?.schema) this.properties.director_state_schema = state.schema;
-                    if (state?.schema_version !== undefined) {
-                        this.properties.director_state_schema_version = state.schema_version;
-                    }
-                    const wasFrozen = this.widgets?.find(w => w.name === "materialized")?.value === true;
-                    applyWidgetValues(this, state, [
-                        "shot_direction", "shot_h3_prompt", "shot_analysis",
-                        "shot_gen2_thinking", "shot_gen2_raw_json", "shot_validation", "materialized"
-                    ]);
-                    applyShotStateWidgetLayout(this);
-                    this.__directorValidatedPrompt = state.shot_h3_prompt;
-                    this.__directorValidationFresh = true;
-                    this.__directorCaptureRevision = (this.__directorCaptureRevision ?? 0) + 1;
-                    noteCoreShotCapture(this);
-                    syncApplyButton(this);
-                    handleFreshApproval(this, state, wasFrozen);
-                    console.log("[OBVPM Director] Shot State materialized; Composer branch is now lazy-blocked.");
+                    directorApplyShotCapture(this,state);
                 } catch (e) {
                     console.warn("[OBVPM Director] could not materialize shot state widgets", e);
                 }

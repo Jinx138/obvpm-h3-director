@@ -104,7 +104,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorFlavour"
       },
       "widgets_values": [
@@ -231,7 +231,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextRequestBuilderVanilla"
       },
       "widgets_values": [
@@ -476,7 +476,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorShotState",
         "director_state_schema": "obvpm.director.shot_state",
         "director_state_schema_version": 1,
@@ -550,7 +550,7 @@
       ],
       "properties": {
         "cnr_id": "h3-obvpm-director",
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorRecipePrompt"
       },
       "widgets_values": [
@@ -705,7 +705,7 @@
         }
       ],
       "properties": {
-        "ver": "0.7.3",
+        "ver": "0.7.4",
         "Node name for S&R": "H3DirectorContextPrepare",
         "cnr_id": "h3-obvpm-director"
       },
@@ -1236,7 +1236,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisSnapshot"
             },
             "widgets_values": [
@@ -1862,7 +1862,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorResponseValidator"
             }
           },
@@ -1936,7 +1936,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorAnalysisCompose"
             },
             "widgets_values": [
@@ -2011,7 +2011,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorVRAMHandoff"
             },
             "widgets_values": [
@@ -2148,7 +2148,7 @@
             ],
             "properties": {
               "cnr_id": "h3-obvpm-director",
-              "ver": "0.7.3",
+              "ver": "0.7.4",
               "Node name for S&R": "H3DirectorStatus"
             },
             "widgets_values": [

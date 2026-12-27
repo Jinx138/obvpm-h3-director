@@ -1,3 +1,15 @@
+# Verification — v0.7.4 (2026-12-27)
+
+- Public baseline: `e087d3fd6ccac1e99a5ed9539a37cfd0c0bb9424` (v0.7.3).
+- The installed, maintainer-accepted `director_state.js` and `validator.py` matched the three exact hotfix transformations before consolidation. The release adds optional transport discovery and a guarded legacy fallback; this release-only adaptation is tested by the targeted frontend harness.
+- Full Python suite: Ran 373 tests in 1.949s; OK (skipped=1).
+- Current frontend runner: PASS 15 current frontend scripts; 9 ES-module syntax checks. Includes raw/legacy Phase A and job-correlated materialization tests; historical excluded VM fixtures remain excluded.
+- Chromium layout: Not rerun (unchanged layout; optional Playwright fixture).
+- Maintainer acceptance: native H3 Prompt viewer and Recipe metadata, clip restore, upscale under 020, ComfyUI 0.50.0 DIRECT, Extend and repeated speaker changes. No independent live inference in the packaging process. Optional prompt filtering, every older Timeline build, all LLM backends and every browser are not certified.
+- No native OBVPM files, private workflows or additional model dependencies packaged.
+
+---
+
 # Verification — v0.7.3 (2026-12-22)
 
 ## Provenance and release scope
